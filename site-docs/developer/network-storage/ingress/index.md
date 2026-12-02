@@ -199,6 +199,7 @@ KDO 支持通过 `KdcCertificate` 自动申请和续期证书，并把证书写�
 ## 相关文档
 
 - [Service](/docs/developer/network-storage/service/)
+- [Gateway API 网关与路由](/docs/admin/networking/gateway-api/)
 - [无状态应用（Deployment）](/docs/developer/workloads/deployments/)
 - [证书管理](/docs/admin/maintenance/certificates/)
 - [日志](/docs/observability/logging/)

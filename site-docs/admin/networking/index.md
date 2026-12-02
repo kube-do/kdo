@@ -1,6 +1,6 @@
 ---
 title: "网络"
-description: "管理员网络视图在服务与路由之外提供 NetworkPolicy 管理，用于控制命名空间和 Pod 之间的入站、出站流量。"
+description: "管理员网络视图在服务与路由之外提供 NetworkPolicy 与 Gateway API 管理，用于控制命名空间和 Pod 之间的流量，并发布多协议入口。"
 sidebar_position: 5
 doc_type: explanation
 audience: [admin]
@@ -17,6 +17,7 @@ status: stable
 1. [服务](/docs/developer/network-storage/service/)
 2. [路由](/docs/developer/network-storage/ingress/)
 3. [网络策略](/docs/admin/networking/network-policies/)
+4. [Gateway API 网关与路由](/docs/admin/networking/gateway-api/)
 
 ## 功能地图
 
@@ -25,6 +26,11 @@ flowchart TD
     A[管理员网络] --> B[服务 Service]
     A --> C[路由 Ingress]
     A --> D[网络策略 NetworkPolicy]
+    A --> M[Gateway API]
+    M --> N[GatewayClass 网关类]
+    M --> O[Gateway 网关]
+    O --> P[HTTPRoute / GRPCRoute / TLSRoute / TCP / UDPRoute]
+    P --> B
     D --> E[Pod 选择器]
     D --> F[命名空间选择器]
     D --> G[IP 块选择器]
@@ -35,7 +41,7 @@ flowchart TD
     K --> L[实现零信任与多租户隔离]
 ```
 
-服务与路由负责流量的接入和转发，网络策略负责决定哪些流量可以到达 Pod；两者配合构成完整的网络访问模型。
+服务与路由负责流量的接入和转发，网络策略负责决定哪些流量可以到达 Pod；两者配合构成完整的网络访问模型。Gateway API 在 Ingress 之外提供分层的网关、路由和跨命名空间授权模型，适合多协议与多团队场景。
 
 ## 常用任务
 
@@ -77,6 +83,15 @@ egress:
 
 否则 Pod 可能能解析已有连接，但新的 DNS 查询会超时。
 
+### 发布 Gateway API 路由
+
+1. 确认已有 `Accepted=True` 的 GatewayClass。
+2. 进入 **Gateway API → 网关**，创建 Gateway 并配置监听器、端口和 TLS。
+3. 进入 **Gateway API → HTTP 路由**，添加父引用、主机名、路径和后端 Service。
+4. 使用 `kubectl describe gateway,httproute` 检查 `Accepted`、`Programmed` 和 `ResolvedRefs` 条件。
+
+完整字段说明、TLS 与跨命名空间授权示例见 [Gateway API 网关与路由](/docs/admin/networking/gateway-api/)。
+
 ## 排查思路
 
 | 现象 | 优先检查 |
@@ -86,6 +101,7 @@ egress:
 | 只允许部分 Pod 访问 | 检查 Pod 标签与 namespaceSelector |
 | 生产环境误拦截 | 先观察策略命中，再逐步收紧规则 |
 | 跨命名空间访问失败 | 同时检查来源和目标命名空间的策略 |
+| Gateway API 访问异常 | 检查 Gateway/Route 的 Accepted、Programmed、ResolvedRefs 条件，以及 ReferenceGrant 和后端端口 |
 
 ## 最佳实践
 
@@ -98,6 +114,7 @@ egress:
 ## 相关文档
 
 - [网络策略](/docs/admin/networking/network-policies/)
+- [Gateway API 网关与路由](/docs/admin/networking/gateway-api/)
 - [服务](/docs/developer/network-storage/service/)
 - [路由](/docs/developer/network-storage/ingress/)
 - [命名空间](/docs/admin/namespaces/)

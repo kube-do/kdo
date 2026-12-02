@@ -38,6 +38,7 @@ status: stable
 | 离线安装 | [离线安装](/docs/install/offline/) |
 | 管理集群和节点 | [集群](/docs/admin/clusters/) |
 | 管理命名空间和配额 | [命名空间](/docs/admin/namespaces/) |
+| 管理 Gateway API 网关和路由 | [Gateway API 网关与路由](/docs/admin/networking/gateway-api/) |
 | 管理用户、组和权限 | [权限管理](/docs/admin/access-control/) |
 | 管理平台配置 | [平台配置](/docs/admin/platform-config/) |
 | 管理存储 | [存储](/docs/admin/storage/) |
@@ -59,6 +60,7 @@ status: stable
 | 构建失败 | [流水线](/docs/developer/delivery/pipelines/)、[PAC 排障](/docs/developer/delivery/pac/manage/troubleshooting/) |
 | Pod 异常 | [Pod](/docs/developer/workloads/pods/) |
 | 访问异常 | [Service](/docs/developer/network-storage/service/)、[Ingress](/docs/developer/network-storage/ingress/) |
+| Gateway API 访问异常 | [Gateway API 网关与路由](/docs/admin/networking/gateway-api/) |
 | 存储异常 | [PVC](/docs/developer/network-storage/pvc/)、[存储](/docs/admin/storage/) |
 | 告警没有发送 | [告警配置](/docs/observability/alerting/) |
 | 升级后异常 | [升级与回滚](/docs/admin/maintenance/upgrade/) |
