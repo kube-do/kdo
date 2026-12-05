@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: explanation
 audience: [developer]
 owner: docs-ops
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-05
 status: stable
 ---
 
@@ -119,10 +119,21 @@ sequenceDiagram
 
 ## 权限与审批
 
-- 开发人员通常只拥有 dev/test 环境权限。
-- stage/prod 通过项目成员角色或独立审批控制。
+权限由应用项目成员角色和环境类型共同决定：
+
+| 角色 | dev | test | stage | prod |
+|---|---|---|---|---|
+| 项目管理员 | 管理 | 管理 | 管理 | 管理 |
+| 开发人员 | 管理 | 只读 | 只读 | 只读 |
+| 测试人员 | 只读 | 管理 | 只读 | 只读 |
+| 运维人员 | 管理 | 管理 | 管理 | 管理 |
+| 只读成员 | 只读 | 只读 | 只读 | 只读 |
+
+- “管理”包括编辑流水线、手动运行和回滚；只读成员仍可查看发布历史。
+- 生产和预发环境只允许运维人员和项目管理员操作，开发、测试人员保持只读。
 - 生产环境建议关闭普通成员的直接部署权限，只允许流水线 ServiceAccount 执行。
 - 关键环境可以增加人工审批 Task，审批通过后继续部署。
+- 完整规则与安全边界参见[流水线管理员视角](/docs/developer/delivery/pipelines/admin/#环境权限与流水线安全)。
 
 ## 常见问题
 

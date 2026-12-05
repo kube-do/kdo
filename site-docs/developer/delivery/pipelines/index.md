@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-05
 status: stable
 ---
 
@@ -128,6 +128,25 @@ KDO 平台使用流水线主要有两种方式：**标准流水线**和**嵌入�
 在应用详情中打开流水线，使用图形化组件或 YAML 编辑嵌入流水线。
 
 - [编辑嵌入流水线与组件说明](/docs/developer/delivery/pipelines/embedded-pipeline/#编辑嵌入流水线)
+
+## 谁能编辑和运行流水线
+
+流水线权限跟随应用项目成员角色和环境类型，不需要单独配置 Tekton RBAC：
+
+| 角色 | dev | test | stage | prod |
+|---|---|---|---|---|
+| 项目管理员 | 管理 | 管理 | 管理 | 管理 |
+| 开发人员 | 管理 | 只读 | 只读 | 只读 |
+| 测试人员 | 只读 | 管理 | 只读 | 只读 |
+| 运维人员 | 管理 | 管理 | 管理 | 管理 |
+| 只读成员 | 只读 | 只读 | 只读 | 只读 |
+
+“管理”包括编辑流水线、手动运行和回滚。只读成员仍可查看流水线定义、发布历史和工作负载入口。
+
+在 Git 应用的分支环境页中，没有权限的环境会显示为只读；保存、运行和回滚请求会由后端再次校验，不能通过直接调用接口绕过。
+
+- 管理员配置与安全边界：[流水线管理员视角](/docs/developer/delivery/pipelines/admin/#环境权限与流水线安全)
+- 项目成员角色：[应用项目](/docs/admin/namespaces/appprojects/#成员与权限)
 
 ## 审批任务 (ApprovalTask)
 
