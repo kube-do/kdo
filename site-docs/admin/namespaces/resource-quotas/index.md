@@ -5,7 +5,7 @@ sidebar_position: 3
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -20,15 +20,13 @@ status: stable
 
 :::
 
-![resource-quota.png](imgs/resource-quota.webp)
+![资源配额列表](imgs/resource-quotas.webp)
 
-![创建资源配额表单](imgs/resourcequota-form.svg)
-
-*图：创建资源配额表单与配额估算区域。*
+*图：用户管理 → 资源配额 列表与“创建资源配额”入口；示例环境当前命名空间暂未配置资源配额。*
 
 ## 主要功能
 
-1. **硬性配额(Hard limits):** `ResourceQuota` 可以为各种计算资源（如 CPU、内存）、存储资源（如持久卷声明 PVC），以及对象数量（如 `Pod`、`Service`、`ConfigMap` 等）设定硬性的使用上限。一旦达到这些上限，任何进一步的资源请求都会被拒绝。
+1. **硬性配额(Hard limits):** `ResourceQuota` 可以为各种计算资源（如 CPU、内存）、存储资源（如持久性卷声明 PVC），以及对象数量（如 `Pod`、`Service`、`ConfigMap` 等）设定硬性的使用上限。一旦达到这些上限，任何进一步的资源请求都会被拒绝。
 2. **作用于命名空间级别:** 每个 `ResourceQuota` 对象只影响它所属的命名空间。这意味着你可以为不同的团队或项目创建独立的命名空间，并为每个命名空间单独配置配额，以满足各自的资源需求。
 3. **支持多种资源类型:** 除了常见地计算和存储资源外，`ResourceQuota` 还可以限制其他类型的 Kubernetes 对象数量，例如 `Secrets`、`Services`、`Deployment` 等等。这对于防止意外创建过多的对象，保持集群整洁有序非常重要。
 4. **与[限制范围(LimitRange)](/docs/admin/namespaces/limit-ranges/) 协同工作:** 虽然`限制范围(LimitRange)`主要用于设置单个容器或 Pod 的资源使用限制，但 `ResourceQuota` 则是针对整个命名空间的总量限制。两者可以一起使用来提供更精细的资源管理。
@@ -62,10 +60,10 @@ flowchart TD
 
 ### 通过控制台
 
-1. 进入 **管理 → 命名空间**，选择目标命名空间。
-2. 打开 **资源配额** 页签，点击 **创建资源配额**。
-3. 按需填写 CPU、内存、存储和对象数量上限。
-4. 保存后返回命名空间详情，确认已用资源和上限正确。
+1. 进入 **用户管理 → 资源配额**，确认当前命名空间。
+2. 点击 **创建资源配额 ▼**，按需填写 CPU、内存、存储和对象数量上限。
+3. 保存后在列表确认配额已创建；如列表为空，页面会显示“没有找到 资源配额”。
+4. 可在命名空间详情或 `kubectl describe resourcequota` 中核对已用资源和上限。
 
 ### 通过 YAML
 

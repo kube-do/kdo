@@ -5,7 +5,7 @@ sidebar_position: 4
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -13,9 +13,9 @@ status: stable
 
 **LimitRange** 用于为命名空间设置容器资源请求（requests）和限制（limits）的默认值、最小值和最大值。它确保新创建的 Pod 符合资源规范，防止某个容器申请过多或过少资源，从而维护集群稳定性和公平性。
 
-![创建限制范围表单](imgs/limitrange-form.svg)
+![限制范围列表](imgs/limit-ranges.webp)
 
-*图：创建限制范围表单中的资源约束区域。*
+*图：用户管理 → 限制范围 列表与“创建 LimitRange”入口；示例环境暂未创建限制范围。*
 
 ### 为什么需要 LimitRange？
 
@@ -49,9 +49,9 @@ LimitRange 只在新 Pod 创建时参与校验与默认值注入；修改 LimitR
 
 ### 创建 LimitRange
 
-1. 进入 **管理员界面 → 管理 → 限制范围**
-2. 点击 **新建限制范围**
-3. 选择目标 **命名空间**
+1. 进入 **用户管理 → 限制范围**
+2. 点击 **创建 LimitRange ▼**
+3. 选择或确认目标 **命名空间**
 4. 配置约束：
 
 | 约束类型 | 说明 | 示例 |
@@ -64,17 +64,11 @@ LimitRange 只在新 Pod 创建时参与校验与默认值注入；修改 LimitR
 | **最大限制** | limits 不能超过此值 | CPU: `4000m`, Memory: `8Gi` |
 | **最大请求/限制比** | limits/requests 最大比例 | `4`（limits 不超过 requests 的 4 倍）|
 
-5. 点击 **添加**
+5. 保存后，在列表确认 LimitRange 已创建
 
 ### 查看 LimitRange
 
-列表显示：
-- 命名空间
-- 默认请求/限制
-- 最小/最大范围
-- 创建时间
-
-点击详情查看完整 YAML。
+列表展示当前命名空间的 LimitRange 资源；当页面显示“没有找到 限制范围”时，表示该命名空间尚未配置限制范围。点击已有资源可查看详情和完整 YAML。
 
 ---
 
@@ -225,7 +219,7 @@ LimitRange 约束单个容器，ResourceQuota 约束整个命名空间：
 
 ### Q: 可以设置多个 LimitRange 吗？
 
-一个命名空间只能有 **一个** LimitRange。如果需要不同约束，可以将不同应用分到不同命名空间。
+建议每个命名空间维护清晰的 LimitRange 策略，避免多个约束对象导致排查困难。如果需要不同约束，优先将应用分到不同命名空间。
 
 ### Q: LimitRange 和 ResourceQuota 冲突？
 

@@ -5,7 +5,7 @@ sidebar_position: 2
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -13,9 +13,9 @@ status: stable
 
 **ReplicaSet（RS）** 是 Kubernetes 底层的副本控制器，确保运行的 Pod 副本数量始终与期望值一致。它是 Deployment 的底层实现，通常不直接使用，而是通过 Deployment 来管理。
 
-![副本集列表与详情](imgs/replicaset-page.svg)
+![副本集列表](imgs/replicasets.webp)
 
-*图：副本集列表与选中副本集的 Pod 详情。*
+*图：工作负载 → 副本集 列表，展示名称、命名空间、状态、标签、所有者和创建时间。*
 
 ### 核心作用
 
@@ -40,22 +40,26 @@ status: stable
 
 ### 查看 ReplicaSet
 
-1. 进入 **管理员界面 → 工作负载 → 副本集**
+1. 进入 **工作负载 → 副本集**
 2. 列表显示：
    - **名称**：RS 名称（通常是 `<deployment-name>-<hash>`）
    - **命名空间**：所属命名空间
-   - **副本数**：`当前/期望`
-   - **镜像**：Pod 使用的镜像
-   - **创建时间**
+   - **状态**：副本状态，例如 `0 的 0 pod`
+   - **标签**：RS 的标签
+   - **所有者**：通常是对应的 Deployment
+   - **创建时间**：RS 创建时间
+   - **操作**：查看、编辑或删除
 
 点击 RS 名称进入详情：
 - **Pod 列表**：RS 管理的所有 Pod
 - **YAML**：RS 原始定义
 - **事件**：扩缩容、更新记录
 
+> 示例环境的副本集列表可能由 Development Workspace、平台组件等自动创建，通常不需要手动维护。
+
 ### 创建 ReplicaSet（不推荐）
 
-KDO 暂不提供 RS 的 UI 创建入口。如需创建，使用 YAML：
+管理员控制台的副本集页面提供 **创建 副本集** 入口，也可以使用 YAML 创建：
 
 ```yaml
 apiVersion: apps/v1

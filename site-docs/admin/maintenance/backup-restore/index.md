@@ -5,7 +5,7 @@ sidebar_position: 3
 doc_type: how-to
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -18,17 +18,18 @@ status: stable
 | Kubernetes 集群 | etcd、CRD、命名空间、RBAC、Ingress、StorageClass | etcd 快照 + 资源清单 |
 | KDO 控制面 | `kubedo-system` 下的 ConfigMap、Secret、Deployment | `kubectl get -o yaml` |
 | 平台模型 | AppProject、Repository、PipelineRun、ApprovalTask 等 CR | 按 CRD 导出 |
-| 身份 | Keycloak realm、client、用户和组 | Keycloak 数据库或 realm 导出 |
+| 身份 | Casdoor 或 Keycloak 的 realm/client、用户和组 | 身份提供商数据库备份或 realm/配置导出 |
+| 平台数据库 | PostgreSQL 等平台组件数据 | 数据库一致性备份 |
 | 镜像与制品 | Harbor 项目、镜像、机器人账号 | Harbor 备份或对象存储快照 |
 | 对象存储 | MinIO bucket、制品和构建缓存 | 对象存储快照/同步 |
-| 监控日志 | Prometheus TSDB、Loki 数据 | 持久卷快照或对象存储备份 |
+| 监控日志 | Prometheus TSDB、Loki 数据 | 持久性卷快照或对象存储备份 |
 | 应用数据 | PVC、数据库、文件存储 | 存储快照或应用级备份 |
 
 ## 备份前检查
 
 ```bash
 kubectl get node
-kubectl get pod -A | grep -E 'kubedo|kdc|console|keycloak|harbor|tekton|pipelines-as-code'
+kubectl get pod -A | grep -E 'kubedo|kdc|console|casdoor|keycloak|postgres|harbor|tekton|pipelines-as-code'
 kubectl get pvc -A
 kubectl get storageclass
 ```
@@ -68,10 +69,11 @@ kubectl get appprojects,repositories,pipelineruns,approvaltasks -A -o yaml \
 
 ## 备份身份、镜像与数据
 
-- **Keycloak**：备份数据库，或使用 realm 导出；同时保存 client secret、OIDC issuer 和证书。
+- **Casdoor / Keycloak**：备份身份提供商数据库，或使用 Keycloak realm 导出/Casdoor 数据导出；同时保存 client secret、OIDC issuer 和证书。
+- **PostgreSQL**：按部署方式对数据库做一致性备份（如 `pg_dump` 或存储快照），恢复前确认对应版本和字符集。
 - **Harbor**：备份数据库、对象存储和镜像仓库；确认 robot account 和项目配额。
 - **MinIO**：对 bucket 做快照或跨站点同步。
-- **Prometheus/Loki**：优先使用持久卷快照；确认快照与 Pod 写入的一致性。
+- **Prometheus/Loki**：优先使用持久性卷快照；确认快照与 Pod 写入的一致性。
 - **PVC**：使用 StorageClass 支持的 VolumeSnapshot，或应用层导出。
 
 不要只备份 Kubernetes Secret 的引用；Secret 的实际内容、证书私钥和加密材料必须一起备份，并限制访问。
@@ -79,10 +81,10 @@ kubectl get appprojects,repositories,pipelineruns,approvaltasks -A -o yaml \
 ## 恢复顺序
 
 1. **恢复基础设施**：节点、网络、存储、etcd 或集群。
-2. **恢复 CRD 和平台组件**：KDC、Console、PAC、Tekton、Keycloak、Harbor。
+2. **恢复 CRD 和平台组件**：KDC、Console、PAC、Tekton、Casdoor（或 Keycloak）、PostgreSQL、Harbor。
 3. **恢复配置和凭据**：`kubedo-system` ConfigMap、Secret、OIDC、镜像仓库配置。
 4. **恢复平台模型**：AppProject、Repository、Pipeline、ApprovalTask。
-5. **恢复数据**：Keycloak、Harbor、MinIO、Prometheus/Loki、PVC。
+5. **恢复数据**：Casdoor/Keycloak、PostgreSQL、Harbor、MinIO、Prometheus/Loki、PVC。
 6. **恢复入口**：Ingress、DNS、证书和通知渠道。
 7. **验证业务**：登录、构建、部署、访问、告警和日志。
 
@@ -92,7 +94,7 @@ kubectl get appprojects,repositories,pipelineruns,approvaltasks -A -o yaml \
 
 ```bash
 kdo-install status -config kdo-install.yaml
-kubectl get pod -A | grep -E 'kubedo|kdc|console|keycloak|harbor|tekton|pipelines-as-code'
+kubectl get pod -A | grep -E 'kubedo|kdc|console|casdoor|keycloak|postgres|harbor|tekton|pipelines-as-code'
 kubectl get ingress -A
 ```
 
@@ -115,7 +117,7 @@ kubectl get ingress -A
 
 **恢复后无法登录**
 
-检查 Keycloak realm、OIDC issuer、client secret 和系统时间；OIDC 对时间偏差敏感。
+检查 Casdoor/Keycloak 的 realm 或应用配置、OIDC issuer、client secret、PostgreSQL 连接和系统时间；OIDC 对时间偏差敏感。
 
 **恢复后流水线重复触发**
 

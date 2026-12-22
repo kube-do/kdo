@@ -1,183 +1,147 @@
 ---
 title: "通知中心"
-description: "通知中心 用于把平台事件（构建成功/失败、部署完成、告警、审批、环境异常等）按规则推送到企业微信、钉钉、飞书或 Webhook，并记录每次投递结果，便于追踪与补偿。"
+description: "管理员在 管理 → 通知 中配置通知渠道、查看事件类型和通知记录、发送平台公告并调整通知服务设置；用户可在 用户首选项 → 通知 中管理个人通知偏好，在 我的通知 中查看投递记录。"
 sidebar_position: 8
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 ## 介绍
 
-:::note
+**通知中心**把平台事件（应用构建/部署状态、审批、配额告警、Alertmanager 告警等）按渠道推送到企业微信、钉钉、飞书或 Webhook，并记录每次投递结果，便于追踪和补偿。
 
-**通知中心**用于把平台事件（构建成功/失败、部署完成、告警、审批、环境异常等）按规则推送到企业微信、钉钉、飞书或 Webhook，并记录每次投递结果，便于追踪与补偿。
+管理员管理入口是 **管理 → 通知**（`/notification-admin`），需要平台或集群管理员权限。页面顶部包含五个标签页：
 
-:::
-
-通知中心包含两部分：
-
-- **管理员配置**：通知渠道、事件类型、平台公告、通知记录，入口为 **管理员界面 → Notifications**（`/notification-admin`）。
-- **用户偏好**：每个用户绑定自己的 IM 账号，选择接收哪些事件，入口为右上角用户菜单 → **Notification settings**，或编辑用户弹窗中的通知设置。
-
-:::info
-
-通知中心依赖 KDO 通知服务与 `KUBEDO_ENABLED` 特性标志。标准 Kubernetes 环境未部署通知服务时，入口不会显示。
-
-:::
-
-## 通知投递流程
-
-```mermaid
-flowchart TD
-    A[平台事件<br/>构建 / 部署 / 应用 / 告警 / 审批] --> B[事件类型与分类]
-    B --> C[项目通知规则]
-    C --> D{用户是否绑定 IM 账号}
-    D -->|否| E[跳过推送<br/>记录跳过原因]
-    D -->|是| F[按事件类别 / 类型 / 渠道类型 / 严重级别过滤]
-    F --> G{是否处于静默时段}
-    G -->|是| H[只记录 / 不推送]
-    G -->|否| I[按投递模式发送<br/>企业微信 / 钉钉 / 飞书 / Webhook]
-    I --> J{投递结果}
-    J -->|成功| K[写入通知记录]
-    J -->|失败| L[记录失败原因]
-    L --> M[管理员 Resend 重新入队]
-    M --> I
-    E --> K
-    H --> K
-```
-
-投递结果会保留在**通知记录**中，便于排查凭据过期、网络不通或渠道配置错误等问题。
+| 标签页 | 用途 |
+|---|---|
+| 通知渠道 | 创建、测试和查看通知渠道 |
+| 事件类型 | 只读查看通知服务提供的事件类型及能力 |
+| 平台公告 | 向所有可接收平台事件的渠道发送平台公告 |
+| 通知记录 | 查看全部项目的投递记录，并重试失败记录或导出 |
+| 平台设置 | 调整通知服务运行配置，如保留策略、限流和消息默认值 |
 
 ## 通知渠道
 
-**Notification channels** 标签页管理所有通知出口。
+打开 **管理 → 通知 → 通知渠道**。页面说明为：配置企业微信、钉钉、飞书或 Webhook 渠道；凭据由控制台写入 Secret。列表支持刷新和 **新建渠道**，主要列包括：
 
-### 渠道列表
+- **名称 / 提供方**：渠道名称、类型（如企业微信）；
+- **推送模式**：渠道支持的消息模式，例如应用消息；
+- **作用范围**：渠道适用的范围（如 `project`）；
+- **Secret**：渠道凭据对应的 Secret；
+- **状态**：如 `就绪`、`DefaultUnique` 等状态和标签；
+- **最近测试**：记录最近一次测试时间；
+- **操作**：测试、编辑等操作。
 
-| 列 | 说明 |
-|------|------|
-| Name | 渠道名称 |
-| Provider | 企业微信、钉钉、飞书、Webhook |
-| Delivery mode | 机器人（Bot）或应用（App）投递方式 |
-| Scope | Platform（平台级）或 Project（项目级） |
-| Secret | 凭据状态：Ready / Missing |
-| Status | 渠道启用状态 |
-| Last test | 最近一次测试结果 |
-| Actions | Send test / Edit / Delete |
+![通知渠道列表](imgs/notification-admin.webp)
 
-- 默认渠道会显示 **Default** 徽标；平台级渠道不能设为默认渠道。
-- 删除渠道前会弹出确认框；删除后引用该渠道的规则需要重新选择。
-- 点击 **Send test** 会向该渠道发送一条测试消息，用于验证凭据与网络连通性。
+*图：管理 → 通知 → 通知渠道，示例环境配置了默认企业微信渠道。*
 
-### 新建/编辑渠道
+创建或修改渠道时，请确认：
 
-表单根据 Provider 与 Delivery mode 动态展示凭据字段：
-
-| Provider | 常见凭据 |
-|----------|----------|
-| 企业微信（WeCom） | `wechat_api_url`、`wechat_api_secret`，或机器人 Webhook URL |
-| 钉钉（DingTalk） | 机器人 Webhook、加签 Secret；或应用 AppKey/AppSecret/AgentId |
-| 飞书（Feishu/Lark） | 机器人 Webhook、签名校验；或应用 App ID/App Secret |
-| Webhook | 目标 URL、可选认证头/Token、TLS 校验选项 |
-
-:::warning
-
-凭据保存在 `kubedo-notification` 命名空间下由 Console 管理的 Secret 中，界面只显示 Secret 状态，不会回显密钥。修改渠道时留空密钥字段表示保持原值。
-
-:::
+1. 渠道回调地址、机器人 Webhook 或应用凭据可从通知服务访问；
+2. 项目管理员能为具体项目绑定或配置渠道；
+3. 发送测试消息，确认对应群、应用或接收人实际收到；
+4. 凭据只保存在 Kubernetes Secret 中，不要在通知模板、公告内容或日志中暴露凭据。
 
 ## 事件类型
 
-**Event types** 标签页展示通知服务提供的事件类型及其分类，当前包括：
+**事件类型** 标签页为只读视图，展示通知服务支持的事件类型及渠道能力。页面按以下列展示：
 
-| 类别 | 事件类型 |
-|------|----------|
-| 流水线 | `build.started`、`build.succeeded`、`build.failed`、`build.cancelled`、`deploy.started`、`deploy.succeeded`、`deploy.failed`、`deploy.cancelled` |
-| 应用 | `application.alerting`、`application.resolved` |
-| 系统 | `platform.announcement`、`maintenance.scheduled`、`system.test` |
-| 安全 | `security.alert`、`security.vulnerability` |
-| 配额 | `quota.warning`、`quota.exceeded` |
-| 审批 | `approval.pending`、`approval.approved`、`approval.rejected` |
+- 事件类型（如 `app.unhealthy`、`approval.pending`、`build.failed`、`deploy.succeeded`、`quota.exceeded`）；
+- 类型（application、pipeline、approval、quota 等）；
+- 分类（如 `app-health`、`approval`、`quota`）；
+- 严重级别（提示、警告、错误、严重等）；
+- 作用范围（如 `project` 或全局）；
+- 来源（如 `alertmanager`、`外部事件`）；
+- 说明。
 
-该页面为只读视图，事件类型由通知服务定义。规则和用户偏好中可引用的事件以此列表为准。
+具体事件类型和可用渠道以页面实际展示为准。事件类型本身不需要在控制台创建；若页面显示通知服务未就绪，请检查通知服务部署和平台设置。
 
 ## 平台公告
 
-**Platform announcements** 用于发布平台级公告，并按通知渠道推送给用户。适合维护通知、版本升级、策略变更等场景。
+**平台公告** 用于向所有可接收平台事件的渠道发送公告。页面提示：公告会发送到所有可接收平台事件的渠道，发送前请预览。
+
+字段包括：
+
+- **标题**（必填，最多 256 字符）；
+- **正文**（纯文本，最多 8KB）；
+- **严重级别**（info / warning / error / critical）；
+- **发送渠道**（可选择已有平台级渠道；留空表示由通知服务选择全部平台级渠道）。
+
+建议先点击 **预览** 核对内容、级别和接收范围，再点击 **发送**。平台公告不要包含密码、Token 等敏感信息。
 
 ## 通知记录
 
-**Notification records** 记录每一次通知投递，可按项目、类别、事件类型、状态筛选，也支持按关键字搜索。
+**通知记录** 用于查看全部项目的通知投递记录，可按项目、分类、事件类型和状态过滤。页面支持：
 
-| 列 | 说明 |
-|------|------|
-| Time | 触发时间 |
-| Status | 投递状态（成功、失败、部分失败、跳过等） |
-| Severity | 事件严重级别 |
-| Event type | 事件类型 |
-| Project / Application / Environment | 关联的项目、应用与环境 |
-| Branch / commit | 关联的分支与提交 |
-| Recipients | 接收人 |
-| Delivery | 渠道投递结果 |
-| Failure reason | 失败原因 |
+- 时间范围、状态、严重级别、分类、事件类型、项目、渠道筛选；
+- **只看我的** 过滤和自动刷新开关；
+- **刷新**、**重新投递失败记录**、**导出 CSV**。
 
-- 点击记录可打开详情抽屉，查看渠道、投递明细、失败投递数、跳过原因、标题等完整信息。
-- **Resend** 会把通知重新入队，用于失败重试或补发。
-- 通知内容中的链接会跳转到对应的项目、应用、流水线或资源页面。
+列表包含时间、状态、严重级别、事件类型、项目、应用、环境、分支与提交、收件人、投递结果、失败原因和操作。常见失败原因包括收件人未绑定 IM 账号等；修复绑定或渠道配置后，可对失败记录执行重试。
 
-## 用户通知偏好
+## 我的通知
 
-每个用户可以配置自己的接收方式：
+个人投递记录页面为 **我的通知**（`/my-notifications`），仅显示发送给当前用户的投递记录。如果收不到消息，请先联系项目管理员确认你的 IM 绑定，再检查通知记录中的失败原因。
 
-| 配置项 | 说明 |
-|--------|------|
-| IM binding status | 绑定状态（Bound / Not bound），显示 User ID、Open ID、Mobile、Email 等 |
-| Enable notifications | 是否接收通知 |
-| Event categories | 接收的事件类别；留空表示接收全部类别 |
-| Event types | 接收的具体事件类型；无匹配时显示提示 |
-| Channel types | 允许使用的渠道类型 |
-| Severity threshold | 最低严重级别（No filter 表示不过滤） |
-| Quiet hours | 静默时段（`HH:MM`），静默期内只记录不推送 |
-| Digest | 汇总方式：Real time / No digest / Daily / Weekly |
-| Send test | 向已绑定账号发送测试消息 |
+![我的通知](imgs/my-notifications.webp)
 
-编辑用户弹窗中也提供通知设置入口，管理员可协助用户完成绑定。
+*图：我的通知页面展示个人投递记录、状态和筛选条件。*
 
-## 项目通知
+## 个人通知偏好
 
-项目详情页的 **Notifications** 标签页提供项目维度的通知健康度：
+个人通知偏好的当前入口为：
 
-- 已启用规则数 / 总规则数；
-- 最近 24 小时投递数与失败投递数；
-- Ready 渠道数 / 总渠道数；
-- 默认通知规则说明；
-- 失败投递与渠道凭据的排查入口。
+1. 点击右上角用户菜单；
+2. 选择 **用户首选项**（`/user-preferences`）；
+3. 打开 **通知** 标签页。
 
-项目管理员可以在这里维护项目级通知规则；规则未命中时会回落到平台的默认规则。
+![用户首选项](imgs/user-preferences.webp)
 
-## 常见问题
+*图：用户首选项包含个人信息、常规、语言、通知和应用管理标签页。*
 
-### 渠道显示 Secret Missing
+> 顶栏铃铛打开的是告警 **通知抽屉**，显示集群关键警报和其他警报，并提供进入通知管理的入口；它不是个人通知偏好页面。
 
-表示该渠道引用的 Secret 不存在或缺少必需字段。重新编辑渠道并填写凭据，或检查 `kubedo-notification` 命名空间中的 Secret 是否被删除。
+## 平台设置
 
-### 测试消息发送失败
+**平台设置** 管理通知服务的运行配置，包括保留策略、限流、并发度和消息默认值。
 
-依次检查：Webhook URL 是否可达、Token/Secret 是否正确、目标群机器人是否启用、TLS 证书是否受信任、集群是否允许访问外部网络。
+页面说明修改通常**无需重启即可生效**：配置保存在 **`kubedo-system/kdo-notifier` ConfigMap** 中，通知服务约每 2 分钟重新加载配置；无效配置会被拒绝并继续使用上一份有效配置。部署环境变量优先于界面配置。注意 `limits.maxConcurrentReconciles` 在启动时读取，修改后需要重启 Pod。
 
-### 用户收不到通知
+### 告警路由
 
-检查用户偏好中的 **Enable notifications**、事件类别/类型、渠道类型、严重级别阈值与静默时段；再确认项目通知规则是否命中，以及通知记录中的投递状态。
+带 `namespace.kube-do.cn/app-project` 标签的命名空间，其告警会路由到对应项目及项目规则；其他命名空间（如 `monitoring`、`olm`、`kube-system`）以及没有命名空间的告警使用平台规则 `platform-alerts-default`。告警消息正文复用 Alertmanager 模板中的 `alertSplit.receiver`。将 `alertSplit.enabled` 设为 `false` 时，所有告警都通过平台规则发送。
 
-### 通知记录显示跳过
+### 配置格式
 
-常见原因是用户未绑定 IM 账号、事件被用户偏好过滤、处于静默时段，或规则未匹配到接收人。详情抽屉中会给出具体的跳过原因。
+`notification.yaml` 可配置的部分包括：
 
-## 相关链接
+- `enabled`、`defaultLanguage`、`consoleBaseURL`；
+- `retention`（保留策略）；
+- `limits`（限流和并发，如 `maxConcurrentReconciles`）；
+- `providers`（渠道提供商参数）；
+- `eventIngress`、`webhook`（事件接入和 Webhook 配置）；
+- `alertSplit`（告警拆分与路由）；
+- `channels`（渠道定义）。
 
-- [项目管理](/docs/developer/projects/)
-- [平台配置编辑器](/docs/admin/platform-config/)
-- [权限管理](/docs/admin/access-control/rbac/)
+可使用页面上的 **显示默认模板**、**保存**、**重新加载** 和 **恢复默认** 操作。修改前建议先备份当前配置，并确认至少有一个可用渠道。
+
+## 排障建议
+
+| 现象 | 处理 |
+|---|---|
+| 渠道状态不是就绪 | 检查渠道提供方参数、Secret 引用、回调地址和网络连通性，然后重新测试 |
+| 用户收不到通知 | 在通知记录查看失败原因，确认收件人已绑定 IM 账号、渠道配置正确、项目已关联渠道 |
+| 告警路由到错误项目 | 检查命名空间是否带 `namespace.kube-do.cn/app-project` 标签，以及项目告警规则是否正确 |
+| 修改平台设置未生效 | 等待约 2 分钟重新加载后检查页面；若修改了 `limits.maxConcurrentReconciles`，重启通知 Pod |
+| 平台设置保存失败 | 页面会提示校验错误并保留上一份有效配置，按提示修正 YAML 后重新保存 |
+
+## 相关页面
+
+- [用户管理](/docs/admin/access-control/)
+- [平台配置](/docs/admin/platform-config/)
+- [可观测性：告警配置](/docs/observability/alerting/)
+- [事件](/docs/observability/events/)

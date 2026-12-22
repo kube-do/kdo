@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -13,9 +13,9 @@ status: stable
 
 **NetworkPolicy** 定义 Pod 之间以及 Pod 与外部网络之间的访问控制规则。它采用基于标签的 selector 模型，允许管理员实施零信任网络架构，限制不必要的横向移动。
 
-![创建网络策略表单](imgs/networkpolicy-form.svg)
+![网络策略列表](imgs/network-policies.webp)
 
-*图：创建网络策略表单中的策略类型、Pod 选择器与入口规则。*
+*图：网络 → 网络策略 页面与“创建 网络策略”入口；示例环境当前命名空间暂无网络策略。*
 
 ### 为什么需要网络策略？
 
@@ -53,18 +53,19 @@ NetworkPolicy 是白名单机制：只有被策略选中且命中允许规则的
 
 ### 前提条件
 
-NetworkPolicy 需要 CNI 插件支持。KDO 默认使用 **Calico**（支持 NetworkPolicy）。
+NetworkPolicy 需要 CNI 插件支持。NetworkPolicy 是否生效取决于集群使用的 CNI 插件；例如 Calico 支持 NetworkPolicy。
 
-验证：
+验证 CNI 和策略对象：
 ```bash
-kubectl get pods -n kube-system | grep calico
+kubectl get pods -A | grep -i calico
+kubectl get networkpolicy -n <namespace>
 ```
 
 ### 创建 NetworkPolicy
 
-1. 进入 **管理员界面 → 网络 → 网络策略**
-2. 点击 **新建网络策略**
-3. 填写表单：
+1. 进入 **网络 → 网络策略**
+2. 点击 **创建 网络策略 ▼**
+3. 填写表单（或编辑 YAML）：
 
 | 字段 | 说明 | 示例 |
 |------|------|------|
@@ -75,7 +76,7 @@ kubectl get pods -n kube-system | grep calico
 | **入口规则** | 允许哪些来源访问这些 Pod | 见下方 |
 | **出口规则** | 允许这些 Pod 访问哪些目标 | 可选 |
 
-4. 点击 **添加**
+4. 保存后确认策略已出现在列表；如果列表显示“暂无网络策略”，表示当前命名空间还没有策略对象
 
 ### 规则配置示例
 

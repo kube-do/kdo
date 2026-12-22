@@ -5,7 +5,7 @@ sidebar_position: 5
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -19,7 +19,9 @@ CRD 是一种 API 对象，它代表了一类自定义资源。 当你创建一�
 
 :::
 
-![crds.png](imgs/crds.webp)
+![CRD 列表](imgs/crds.webp)
+
+*图：用户管理 → 自定义资源定义 列表，可按名称过滤并点击“创建 自定义资源定义”。*
 
 ## CRD 与自定义资源的关系
 
@@ -50,20 +52,18 @@ CRD 定义的是资源类型，真正承载配置的是该类型下的自定义�
 
 :::
 
-![crd.png](imgs/crd.webp)
-
 ## 查看 CRD
 
-在管理员界面的 CRD 列表中可以查看：
+在 **用户管理 → 自定义资源定义** 的 CRD 列表中可以查看：
 
 | 字段 | 说明 |
 |---|---|
 | 名称 | CRD 的复数资源名，例如 `prometheusrules.monitoring.coreos.com` |
-| Group | API 组 |
-| Kind | 资源类型 |
-| Scope | `Namespaced` 或 `Cluster` |
-| Versions | 已提供服务的 API 版本 |
-| 自定义资源 | 该类型下已创建的实例数量 |
+| 组 | API 组 |
+| 最新版本 | 已提供服务的 API 版本 |
+| 命名空间作用域 | 该 CRD 是命名空间级还是集群级 |
+| 创建 | 是否已建立/就绪状态 |
+| 操作 | 查看或编辑 CRD |
 
 进入详情页后，可以查看 YAML、版本、转换策略和该 CRD 下的自定义资源。
 

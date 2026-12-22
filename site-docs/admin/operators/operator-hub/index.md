@@ -1,78 +1,110 @@
 ---
-title: "OperatorHub"
-description: "Kubernetes Operator 是一种专门用于扩展 Kubernetes API 的方法，它允许您为特定应用程序定义、部署和管理复杂的有状态应用。 Operator 是通过编写自定义资源(Custom Resource Definitions, CRD)来实现的，这些自定义资源可以看作是 Kubernetes "
+title: "软件目录（Operator 目录）"
+description: "管理员通过 生态系统 → 软件目录 浏览和安装平台提供的 Devfile、Helm Chart、Operator、事件源和构建器镜像；本页重点说明软件目录和 Operator 的安装与订阅流程。"
 sidebar_position: 1
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-## Operator介绍
+## 介绍
+
+**软件目录**是管理员控制台中浏览和安装平台应用组件的入口，菜单位置为 **生态系统 → 软件目录**（`/catalog/ns/:ns`）。旧版页面中的“OperatorHub”在当前控制台中对应软件目录里的 **Operator** 类型；目录同时提供 Helm Chart、Devfile、事件源和构建器镜像。
 
 :::note
 
-Kubernetes Operator 是一种专门用于扩展 Kubernetes API 的方法，它允许您为特定应用程序定义、部署和管理复杂的有状态应用。
-Operator 是通过编写自定义资源(Custom Resource Definitions, CRD)来实现的，这些自定义资源可以看作是 Kubernetes API 的扩展，它们描述了您的应用程序的状态和行为。
+Kubernetes Operator 通过 CRD 和控制器扩展 Kubernetes API，用于安装、配置、升级和修复复杂的有状态应用。KDO 通过 OLM（Operator Lifecycle Manager）管理 Operator 的订阅、版本和生命周期。
 
 :::
 
+![软件目录](imgs/catalog.webp)
 
-### Operator的特点
-1. **定制化:** 每个 Operator 都是为特定的应用程序或一组相关服务设计的。例如，数据库、监控系统、CI/CD 系统等都可以有自己的 Operator。
-2. **领域知识:** Operator 包含了对所管理应用程序的深入理解，包括如何安装、配置、升级以及处理故障。这意味着 Operator 可以执行复杂的操作，如备份恢复、滚动更新等，而无需人工干预。
-3. **自动化操作:** 通过使用控制器模式，Operator 可以自动响应集群中的变化，确保应用程序始终处于预期的状态。如果检测到异常情况，它可以采取适当的措施进行自我修复。
-4. **声明式API:** Operator 使用 Kubernetes 的声明式 API 来管理应用程序的生命周期。用户只需要指定想要达到的目标状态，剩下的工作交给 Operator 去完成。
-5. **Operator SDK:** 为了简化 Operator 的开发过程，社区提供了 Operator SDK，这是一个工具集，支持用 Go、Ansible 或 Helm 图表编写 Operator。它还包含了生成项目骨架、添加依赖项、构建镜像等功能。
-6. **管理和监控:** Operator 可以集成 Prometheus 等监控工具，提供详细的指标和日志信息，帮助运维人员更好地理解和维护应用程序。
-7. **版本控制与升级:** Operator 支持对应用程序及其组件进行版本控制，并且可以安全地执行滚动更新，以最小化停机时间。
-8. **社区和生态系统:** 随着 Operator 的普及，已经形成了一个活跃的社区和丰富的生态系统，其中包含了许多现成的 Operator，可以直接应用于各种应用场景中。
+*图：生态系统 → 软件目录，左侧按类别过滤，顶部可按 Devfile、Helm Chart、Operator、事件源和构建器镜像切换。*
 
-## OperatorHub介绍
+## 软件目录界面
 
-:::note
+页面默认显示当前命名空间的目录项：
 
-OperatorHub用于管理用户的operator，支持安装与部署operator。平台提供公开Operator和私有的Operator，公开的可直接安装，无需购买/上传； 私有的Operator支持上传，用户可根据实际的需要在资产开放平台购买私有的Operator。
-KDO平台通过 OLM（OperatorLifecycleManager）插件管理 operator，OLM作为Operator Framework的一部分，可以帮助用户进行Operator的自动安装，升级及其生命周期的管理。
+- **命名空间**：顶部下拉框显示当前命名空间（如 `admin-che`）；
+- **类别过滤**：左侧列出所有条目及类别，例如 AI/Machine Learning、Application Runtime、Big Data、Cloud Provider、Database、Developer Tools、Drivers and plugins、Integration & Delivery、Languages、Logging & Tracing、Modernization & Migration、Monitoring、Networking、Observability、OpenShift Optional、Security、Storage、Streaming & Messaging 和其他；
+- **类型与数量**：顶部按类型展示目录项数量，例如 Devfiles、Helm Chart、Operator、事件源、构建器镜像；
+- **搜索与排序**：支持搜索目录项并按相关性排序；
+- **目录卡片**：每个卡片显示名称、提供方和徽标（如社区 Operator、事件源），点击后可查看说明和安装选项。
 
-:::
+目录项数量取决于集群配置的 CatalogSource，当前示例环境的统计仅用于展示界面，不代表所有环境固定值。
 
-![operator-hub.png](imgs/operator-hub.webp)
+## Operator 的特点
 
-### 创建Operator
+1. **定制化**：每个 Operator 针对特定应用或相关服务设计。
+2. **领域知识**：封装安装、配置、升级、备份和故障恢复等运维知识。
+3. **自动化操作**：控制器持续监听资源变化并调和实际状态。
+4. **声明式 API**：用户声明期望状态，Operator 负责实现。
+5. **可观测性**：多数 Operator 集成 Prometheus 指标和日志。
+6. **版本与升级**：通过频道和 CSV 管理版本升级与回滚。
+7. **生态丰富**：软件目录提供认证和社区 Operator，也支持集群管理员添加自定义目录源。
 
-:::note
-
-创建Operator应用和创建[Helm应用](/docs/developer/applications/helm/)的流程类似，查找需要的Operator，选择`频道`和`版本`即可，一般Operator都是安装在`operators`这个命名空间(namespace)。
-
-:::
-
-:::warning
-
-有一部分Operator需要安装到特定的命名空间(namespace)，具体查看说明文档。
-
-:::
-
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" poster="/media/docs/admin/operators/operator-hub/imgs/install-operator-poster.webp" aria-label="install-operator.gif"><source src="/media/docs/admin/operators/operator-hub/imgs/install-operator.mp4" type="video/mp4" /></video>
-
-## 安装与订阅流程
+## 安装流程
 
 ```mermaid
 flowchart TD
-    A[进入 OperatorHub] --> B{Operator 来源}
-    B -->|公开| C[直接搜索公开 Operator]
-    B -->|私有| D[在资产开放平台购买并上传]
-    C --> E[查看说明与所需权限]
-    D --> E
-    E --> F[选择频道 Channel]
-    F --> G[选择版本]
-    G --> H[选择命名空间<br/>通常为 operators]
-    H --> I[确认安装]
-    I --> J[OLM 创建 Subscription]
-    J --> K[部署 Operator 与 CSV]
-    K --> L[安装 Operator 提供的 CRD]
-    L --> M[创建自定义资源实例]
+    A[进入 生态系统 → 软件目录] --> B[选择命名空间]
+    B --> C[按类别或类型筛选 Operator]
+    C --> D[打开 Operator 详情，阅读说明和权限要求]
+    D --> E[选择频道 Channel 和版本]
+    E --> F[选择安装模式与批准策略]
+    F --> G[创建 Subscription / OperatorGroup]
+    G --> H[OLM 部署 Operator 并生成 CSV]
+    H --> I[安装 Operator 提供的 CRD]
+    I --> J[创建自定义资源 CR 并验证]
 ```
 
-安装完成后，Operator 会持续监听其自定义资源并调和实际状态；频道决定后续版本的升级路径。
+### 安装前确认
+
+- Operator 的安装范围：All namespaces（集群级）或指定命名空间（单命名空间/多命名空间）；
+- 批准策略：自动（Automatic）或手动（Manual）；
+- Operator 需要的 RBAC 权限、节点访问和资源配置；
+- 某些 Operator 需要固定安装到特定命名空间，具体以目录项说明为准。
+
+### 安装后检查
+
+1. 进入 **生态系统 → 安装的 Operators**；
+2. 确认当前命名空间中的 CSV 状态为 `Succeeded`；
+3. 检查 Operator 提供的 CRD 和自定义资源；
+4. 按需创建 CR 实例，并验证工作负载和日志；
+5. 手动批准策略下，升级前会生成待批准的 InstallPlan，需要管理员确认。
+
+## 自定义目录源
+
+集群管理员可以通过 CatalogSource 提供额外的 Operator 或 Helm Chart 目录源，并在软件目录中展示。建议：
+
+- 仅添加可信来源，校验签名或镜像摘要；
+- 在测试环境确认目录源可用后再用于生产；
+- 为不同团队按需限制可安装的 Operator 类别；
+- 定期更新目录源并清理不再使用的 Source。
+
+## 常见问题
+
+### Q: 软件目录加载失败或为空？
+
+检查 CatalogSource、OperatorHub 配置和 OLM 组件状态，确认集群可以访问目录镜像仓库，并检查当前命名空间。
+
+### Q: 软件目录中找不到某 Operator？
+
+确认目录源已包含该 Operator，检查集群是否可以拉取目录镜像，必要时添加自定义目录源。
+
+### Q: 点击安装后没有生成 CSV？
+
+检查 Subscription 和 OperatorGroup 事件，确认安装命名空间与安装模式匹配；查看 `olm` 命名空间 Operator 日志。
+
+### Q: Operator 更新后 CR 不兼容？
+
+先查看 CSV 升级说明和 CRD schema 变更，在测试环境验证后再升级生产环境。
+
+## 相关页面
+
+- [生态系统（Helm 与 Operators）](/docs/admin/operators/)
+- [安装的 Operators](/docs/admin/operators/installed/)
+- [命名空间](/docs/admin/namespaces/)
+- [RBAC 权限模型](/docs/admin/access-control/rbac/)

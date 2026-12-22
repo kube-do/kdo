@@ -5,7 +5,7 @@ sidebar_position: 3
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -17,8 +17,6 @@ status: stable
 命名空间作用域仅针对带有命名空间的对象(例如 `Deployment`、`Service` 等)，这种作用域对集群范围的对象(例如 `StorageClass`、`Node`、`PersistentVolume` 等)不适用。
 
 :::
-
-![kubernetes-namespaces.png](imgs/kubernetes-namespaces.png)
 
 ### 默认命名空间
 
@@ -72,16 +70,18 @@ Kubernetes 启动时会创建四个初始命名空间：
 
 
 ## 查看命名空间
-![namespaces.png](imgs/namespaces.webp)
+![命名空间列表](imgs/namespaces.webp)
 
-在命名空间列表，是对整个集群的命名空间的概述
+*图：用户管理 → 命名空间 列表，展示命名空间名称、显示名称、状态、容器组、内存/CPU 使用和网络流量等信息。*
+
+在命名空间列表，是对整个集群的命名空间的概述：
 
 | 菜单            | 说明                                                                                                                                                         |
 |:--------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 名称            | 命名空间的名字                                                                                                                                                    |
 | 显示名称          | 命名空间的显示名称                                                                                                                                                  |
 | 状态            | 命名空间的状况                                                                                                                                                    |
-| 容器组           | 命名空间内运行的容器组数量                                                                                                                                              |
+| Pod            | 命名空间内运行的容器组数量                                                                                                                                              |
 | 内存-U/R/L(GiB) | 命名空间的内存状态，U表示命名空间内全部容器组实际使用的内存量， R表示命名空间内全部容器组`请求值(Request)`的内存量， L表示命名空间内全部容器组`限制值(Limit)`的内存量。[更多内容](/docs/developer/workload-operations/resource-limits/)     |
 | CPU-U/R/L(核)  | 命名空间的CPU状态，U表示命名空间内全部容器组实际使用的CPU量， R表示命名空间内全部容器组`请求值(Request)`的CPU量， L表示命名空间内全部容器组`限制值(Limit)`的CPU量。[更多内容](/docs/developer/workload-operations/resource-limits/) |
 | 网络(Tx/Rx)     | 命名空间内全部容器组的`网络发送(Tx)`和`接收(Rx)`的网络速率。                                                                                                                       |
@@ -90,21 +90,25 @@ Kubernetes 启动时会创建四个初始命名空间：
 ## 命名空间详情
 
 ### 命名空间概述
-命名空间概述页面的内容对应就是环境概要信息页面的内容。更多信息，请参考[环境概要信息](/docs/developer/overview/environments/)
-![命名空间详情](imgs/namespace.webp)
+命名空间详情页的 **概述** 标签页展示命名空间状态、使用率、资源配额、详情和资源库存；可用标签页包括 **概述 / 详情 / YAML / 工作负载 / 角色绑定 / 项目访问**。
+![命名空间详情](imgs/namespace-detail.webp)
+
+*图：命名空间详情页的概览标签页，显示状态、资源配额、详情、库存和标签等信息。*
 
 
 ### 命名空间工作负载
-命名空间概述页面的内容对应就是工作负载信息拓扑页面。更多信息，请参考[应用拓扑信息](/docs/developer/workloads/topology/)
-![命名空间工作负载拓扑](imgs/namespace-topology.webp)
+
+在详情页的 **工作负载** 标签页可以查看该命名空间中的工作负载；需要可视化拓扑时可使用工作负载菜单下的组件拓扑。
 
 
 ### 命名空间访问控制
-![命名空间访问控制](imgs/namespace-access.webp)
+
+项目访问和访问控制相关的角色分配可在 **角色绑定 / 项目访问** 标签页以及 [应用项目](/docs/admin/namespaces/appprojects/) 中管理。
 
 
 ### 命名空间角色绑定
-![命名空间角色绑定](imgs/namespace-roles.webp)
+
+**角色绑定** 标签页展示绑定到该命名空间的角色及主体；权限模型见 [RBAC](/docs/admin/access-control/rbac/)。
 
 ## 命名空间生命周期
 
@@ -129,7 +133,7 @@ flowchart TD
 
 ### 创建命名空间
 
-在管理员界面进入 **命名空间**，点击 **创建**，填写名称和显示名称。名称创建后不可修改，建议使用小写字母、数字和短横线。
+进入 **用户管理 → 命名空间**，点击 **创建 命名空间**，填写名称和显示名称。名称创建后不可修改，建议使用小写字母、数字和短横线。
 
 ```bash
 kubectl create namespace team-demo

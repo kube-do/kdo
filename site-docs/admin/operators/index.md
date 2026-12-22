@@ -1,211 +1,135 @@
 ---
-title: "应用管理(管理员)"
-description: "应用管理 模块面向集群管理员，负责管理平台级别的应用组件和可插拔的 Kubernetes Operators。与开发者视角的应用（基于 Git 仓库的 CI/CD）不同，管理员的应用管理侧重于："
+title: "生态系统（Helm 与 Operators）"
+description: "管理员通过左侧 生态系统 菜单管理 Helm 应用、软件目录（Operator/Helm Chart 等目录项）和安装的 Operators，用于部署中间件、扩展 Kubernetes API 和管理 Operator 生命周期。"
 sidebar_position: 10
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 ## 介绍
 
-**应用管理**模块面向集群管理员，负责管理平台级别的应用组件和可插拔的 Kubernetes Operators。与开发者视角的应用（基于 Git 仓库的 CI/CD）不同，管理员的应用管理侧重于：
+管理员控制台的 **生态系统** 菜单面向平台和集群管理员，负责管理可复用的应用组件和 Kubernetes 扩展。当前包含三个入口：
 
-- **平台中间件**：数据库、消息队列、缓存等基础设施
-- **Operator 生命周期**：安装、升级、删除 Operator
-- **系统 Helm Chart**：KDO 平台自身的组件部署
+| 菜单 | 路径 | 用途 |
+|---|---|---|
+| **Helm应用** | 生态系统 → Helm应用（`/helm`） | 查看和创建 Helm 发布，部署中间件、第三方服务或平台组件 |
+| **软件目录** | `生态系统 → 软件目录`（`/catalog/ns/:ns`） | 浏览平台提供的 Devfiles、Helm Chart、Operator、事件源和构建器镜像，安装 Operator 或创建应用 |
+| **安装的 Operators** | `生态系统 → 安装的 Operators`（`/k8s/ns/:ns/operators.coreos.com~v1alpha1~ClusterServiceVersion`） | 查看当前命名空间中已安装的 Operator（CSV）及其状态 |
 
-![应用管理页面](imgs/application-management.svg)
+> 旧版文档中的 OperatorHub 入口在当前管理控制台中已统一为 **生态系统 → 软件目录**。Operator 通过 OLM 安装并以 CSV（ClusterServiceVersion）形式展示。
 
-*图：应用管理页面入口与 Helm 应用发布列表。*
+![Helm 应用](imgs/helm-applications.webp)
 
-### 核心组件对比
+*图：生态系统 → Helm 应用，示例环境暂未创建 Helm 发布，可点击“浏览目录”发现可用 Chart。*
 
-| 管理类型 | 描述 | 适用场景 | 管理者 |
-|---------|------|---------|--------|
-| **Helm 应用** | 通过 Helm Chart 部署的社区或自定义应用 | 中间件（MySQL、Redis、Kafka）、第三方服务 | 管理员/开发者 |
-| **OperatorHub** | 浏览和安装来自 OperatorHub.io 的 Operators | 扩展 Kubernetes API，管理复杂应用（如数据库 Operator） | 管理员 |
-| **已安装 Operators** | 查看和管理集群中已安装的 Operators |  Operators CR 实例管理、升级、卸载 | 管理员/高级用户 |
+## 交付方式对比
+
+| 方式 | 管理对象 | 适用场景 | 管理入口 |
+|---|---|---|---|
+| **Helm 应用** | Helm Release / Chart | 安装 MySQL、Redis、Kafka 等中间件或第三方应用 | 生态系统 → Helm应用 |
+| **软件目录** | CatalogSource 提供的目录项 | 浏览 Operator、Helm Chart、Devfile、事件源和构建器 | 生态系统 → 软件目录 |
+| **安装的 Operators** | ClusterServiceVersion（CSV） | 查看 Operator 安装状态、批准升级和卸载 Operator | 生态系统 → 安装的 Operators |
 
 ## 应用交付流程
 
 ```mermaid
 flowchart TD
-    A[进入应用管理] --> B{选择交付方式}
-    B --> C[Helm 应用]
-    B --> D[OperatorHub]
-    B --> E[已安装 Operators]
-    C --> F[选择 Helm 仓库与 Chart 版本]
+    A[生态系统] --> B{选择交付方式}
+    B --> C[Helm应用]
+    B --> D[软件目录]
+    D --> E[选择 Operator / Chart / Devfile]
+    C --> F[选择 Chart、版本和 namespace]
     F --> G[填写 values 参数]
-    G --> H[执行 helm install 或 upgrade]
-    D --> I[选择 Operator 与批准策略]
+    G --> H[创建 Helm 发布]
+    E --> I[选择安装命名空间和批准策略]
     I --> J[创建 Subscription]
     J --> K[OLM 部署 Operator 并生成 CSV]
-    K --> L[安装 Operator 提供的 CRD]
-    L --> M[创建 CR 实例]
+    K --> L[安装 CRD]
+    L --> M[创建自定义资源 CR]
     H --> N[应用运行与维护]
     M --> N
-    E --> M
 ```
 
-Helm 应用与 Operator 最终都以运行中的工作负载或自定义资源形式落地，区别在于 Operator 由 OLM 负责订阅、升级与生命周期管理。
+## Helm 应用
 
----
+Helm 是 Kubernetes 的包管理器。KDO 控制台的 Helm 页面支持：
 
-## 快速导航
+- 按命名空间查看 Helm 发布列表和状态；
+- 浏览 Chart 目录，选择 Chart 版本；
+- 通过表单或 YAML 编辑 `values.yaml`；
+- 升级、回滚和查看发布历史。
 
-### 常用任务
+典型流程：
 
-- [安装 Helm 应用](/docs/developer/applications/helm/) - 通过 Chart 快速部署中间件
-- [从 OperatorHub 安装 Operator](/docs/admin/operators/operator-hub/) - 搜索并订阅 Operators
-- [管理已安装的 Operators](/docs/admin/operators/installed/) - 查看版本、升级、删除
-- [配置 Helm 仓库](/docs/developer/applications/helm/) - 添加自定义 Chart 源
-- [Operator 权限与升级](/docs/admin/operators/installed/) - 权限、升级策略
+1. 进入 **生态系统 → Helm应用**；
+2. 点击 **创建**，选择命名空间、Helm 仓库和 Chart；
+3. 填写版本和 values 参数；
+4. 提交后平台创建 Helm 发布并部署工作负载；
+5. 检查发布状态、Pod 和关联资源。
 
----
+管理员应维护可信的 Helm 仓库，审查 Chart 中的镜像、RBAC、资源和持久化配置，并在生产环境使用固定版本。
 
-## 详细说明
+## 软件目录
 
-### Helm 应用
+进入 **生态系统 → 软件目录** 后，默认打开当前命名空间的目录。页面左侧按类别过滤，例如 AI/Machine Learning、Application Runtime、Big Data、Database、Developer Tools、Monitoring、Security、Storage 等；顶部可按类型切换：
 
-Helm 是 Kubernetes 的包管理器，Chart 定义了应用的部署模板。KDO 集成 Helm 后端，支持：
+- **Devfiles**：开发者可直接使用的示例应用和项目环境定义；
+- **Helm Chart**：可安装到当前命名空间的 Helm Chart；
+- **Operator**：由认证或社区目录提供的 Operator；
+- **事件源**：Knative Eventing 等场景使用的事件源；
+- **构建器镜像**：source-to-image 构建器镜像。
 
-- **内置仓库**：默认包含 common、bitnami 等流行仓库
-- **版本选择**：查看 Chart 的所有可用版本，选择稳定或特定版本
-- **参数配置**：图形化表单编辑 `values.yaml`，实时预览生成的 YAML
-- **升级/回滚**：支持版本升级和快速回滚
+![软件目录](imgs/catalog.webp)
 
-**典型流程：**
-1. 进入 **应用管理 → Helm 应用**
-2. 点击 **新建**，选择 Namespace 和 Helm 仓库
-3. 搜索 Chart（如 `mysql`）
-4. 填写版本和参数（管理员可以预设默认值）
-5. 提交后平台调用 `helm install` 或 `helm upgrade`
+*图：生态系统 → 软件目录，可按类别和类型（Devfile、Helm Chart、Operator、事件源、构建器镜像）浏览目录项。*
 
-**管理员职责：**
-- 维护 Helm 仓库列表（可信源）
-- 审核 Chart 内容，避免安全风险
-- 定义集群级 `values.yaml` 默认值（如资源限制、持久化配置）
-- 定期升级到安全补丁版本
+点击目录项可查看说明、提供方、版本、安装或创建选项。安装 Operator 时需要选择安装命名空间和批准策略（自动或手动）。
 
-### OperatorHub
+## 安装的 Operators
 
-OperatorHub 提供了数百个经过认证的生产级 Operators。管理员可以通过 UI 直接订阅安装：
+在 **生态系统 → 安装的 Operators** 中查看此命名空间中由 CSV 表示的 Operators：
 
-**安装流程：**
-1. 进入 **应用管理 → OperatorHub**
-2. 浏览或搜索目标 Operator（如 `postgresql`、`redis`）
-3. 点击 **安装**，选择：
-   - **命名空间**：通常安装在 `operators` 或专用命名空间
-   - **安装模式**：All namespaces 或特定 namespace
-   - **批准策略**：Automatic（自动升级）或 Manual（手动确认）
-4. 等待 Operator 部署完成
+- 列表显示 Operator 名称、版本、状态、提供方和创建时间；
+- 点击 Operator 可查看 CSV 详情、安装计划、CRD 和权限；
+- 手动批准策略下，需要在 CSV 升级待批准时手动批准；
+- 卸载 Operator 前，先确认其管理的自定义资源是否还需要保留。
 
-**Operator Catalog：**
-KDO 使用 `OperatorHub` 的社区 catalog，也支持添加私有 catalog（Red Hat Marketplace、自定义）。
-
-**管理员职责：**
-- 定期更新 catalog 源，获取最新 Operator 版本
-- 审核 Operator 的权限需求（RBAC）
-- 将 Operator 分类提供给不同团队使用
-- 监控已安装 Operator 的健康和版本
-
-### 已安装 Operators
-
-查看和管理集群中所有活跃的 Operator 实例：
-
-- **Operator 列表**：名称、命名空间、版本、状态
-- **Operator 详情**：查看 CSV（ClusterServiceVersion）、安装计划
-- **Operators CR**：操作由该 Operator 管理的自定义资源（如 `PostgresCluster`、`Redis`）
-- **升级/卸载**：执行 Operator 升级或完全移除
-
-**升级注意事项：**
-- 检查 Operator 的 **Upgrade Policy**（自动 vs 手动）
-- 查阅 Operator 的 **Release Notes**，了解 breaking changes
-- 在测试环境验证后再应用到生产
-- 备份 Operator 管理的自定义资源状态（可选导出 YAML）
-
----
+如果页面显示“项目 admin-che 中没有安装 Operator”，表示当前命名空间尚未安装 Operator，或 Operator 安装在其它命名空间中。
 
 ## 权限与安全
 
-### RBAC 角色
+| 操作 | 相关资源 | 所需权限 |
+|---|---|---|
+| 管理 Helm 发布 | HelmRelease、Secret、ConfigMap、工作负载等 | 对应命名空间的 create/update/delete/get/list |
+| 浏览软件目录 | CatalogSource、PackageManifest、OperatorGroup 等 | get/list/watch |
+| 安装 Operator | Subscription、OperatorGroup、CSV、CRD、RBAC 等 | 对应命名空间和集群范围的安装权限 |
+| 管理 Operator 的 CR | Operator 提供的自定义资源 | 对应 CRD 的权限 |
 
-管理员应用管理需要以下权限：
+安全建议：
 
-| 操作 | Kubernetes 资源 | 权限 |
-|------|----------------|------|
-| 安装 Helm 应用 | `helmreleases.helm.toolkit.fluxcd.io`、`secrets`、`configmaps`、`pods`... | create, update, delete, get, list |
-| 安装 Operator | `operators.operators.coreos.com`、`subscriptions.operators.coreos.com`、CSV... | create, update, delete, get, list |
-| 管理已安装 Operators | 对应的 CRDs（如 `postgresclusters.postgres-operator.crunchydata.com`） | * |
-| 查看集群资源 | 大多数资源类型 | get, list, watch |
+- 仅使用可信 Helm 仓库和已审核的软件目录源；
+- 安装 Operator 前审查其 ClusterRole、RBAC 和节点访问权限；
+- 按团队或用途将 Operator 安装到独立命名空间；
+- 使用 NetworkPolicy 限制 Operator 与外部服务通信；
+- 对 Operator 管理的 CR 数据做好备份，并先测试再升级。
 
-### 安全建议
+## 故障排查
 
-- 🔒 **Helm Chart 信任**：仅添加可信 Helm 仓库（内部或官方）
-- 🔒 **Operator 最小权限**：Operators 通常需要高权限，安装前审查其 RBAC
-- 🔒 **命名空间隔离**：将不同团队的 Operator 安装到独立命名空间
-- 🔒 **网络策略**：限制 Operator 与外部网络的通信（如数据库连接）
+| 现象 | 排查方向 |
+|---|---|
+| Helm 发布失败 | 检查 Chart 仓库是否可访问、values 是否合法、存储类和镜像拉取凭据是否存在 |
+| 软件目录为空或加载失败 | 检查 CatalogSource、OperatorHub 配置以及当前命名空间 |
+| 安装 Operator 后无 CSV | 检查 Subscription/OperatorGroup 是否处于正常状态，查看 `olm` 命名空间日志 |
+| Operator 无法管理 CR | 确认 CSV 状态为 `Succeeded`、CRD 已安装，且 CR 的 apiVersion/kind 正确 |
+| Operator 升级后 CR 不兼容 | 查阅升级说明和 CRD schema 变更，在测试环境验证后再升级生产 |
 
----
+## 相关页面
 
-## 最佳实践
-
-### 应用部署
-
-- 📦 **使用稳定版本**：生产环境选择 Chart 的 `latest` 之外的稳定版本
-- 📦 **自定义 Values**：通过 KDO UI 覆盖关键参数（资源限制、副本数、持久化）
-- 📦 **资源限制**：所有应用启用 CPU/Memory limits
-- 📦 **持久化配置**：数据库等有状态应用必须使用 PVC
-
-### Operator 管理
-
-- 🔄 **订阅策略**：测试环境使用 Automatic，生产使用 Manual
-- 🔄 **版本跟踪**：定期检查 Operator 和安全更新
-- 🔄 **备份策略**：Operator 管理的资源配置备份（`kubectl get all -o yaml`）
-- 🔄 **隔离安装**：避免所有 Operator 集中在一个命名空间，按业务分类
-
----
-
-## 常见问题
-
-### Q: Helm 应用安装失败？
-
-- 检查 Helm 仓库是否可访问：`helm repo list`
-- 确认参数值合法（如存储类是否存在、端口是否冲突）
-- 查看 Helm release 状态：`helm status <release-name> -n <namespace>`
-- 检查 Pod 日志：`kubectl logs -n <namespace> <pod-name>`
-
-### Q: Operator 无法管理 CR？
-
-- 确认 Operator 的 CSV 处于 `Succeeded` 状态
-- 检查 CRD 是否已安装：`kubectl get crd`
-- 验证 CR 的 `apiVersion`、`kind`、`metadata.name` 是否正确
-- 查看 Operator 日志：`kubectl logs -n <operator-namespace> <operator-pod>`
-
-### Q: 如何知道 Operator 支持哪些 CR？
-
-- 查看 Operator 的 CSV：`kubectl get csv -n <namespace> -o yaml`
-- CSV 中的 `customresourcedefinitions` 字段列出了提供的 CRD
-- OperatorHub 页面通常也会说明
-
-### Q: Operator 升级后 CR 不兼容？
-
-某些 Operator 升级可能引入 CRD schema 变更：
-
-- 查阅 Operator 的 Upgrade Notes
-- 使用 `kubectl api-versions` 检查 CRD 的存储版本
-- 必要时手动转换 CR YAML（参考 Operator 文档）
-- 在测试环境验证后再升级生产
-
----
-
-## 相关链接
-
-- [Helm 官方文档](https://helm.sh/docs/)
-- [OperatorHub.io](https://www.operatorhub.io/)
-- [Kubernetes Operators 最佳实践](https://kubernetes.io/docs/concepts/extend-kubernetes/operator/)
-- [KDO 应用管理（开发者视角）](/docs/developer/applications/)
-- [Helm 应用使用指南](/docs/developer/applications/helm/)
+- [软件目录（Operator 目录）](/docs/admin/operators/operator-hub/)
+- [安装的 Operators](/docs/admin/operators/installed/)
+- [开发者视角的 Helm 应用](/docs/developer/applications/helm/)
+- [命名空间](/docs/admin/namespaces/)
+- [RBAC 权限模型](/docs/admin/access-control/rbac/)

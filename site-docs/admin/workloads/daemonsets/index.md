@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -13,9 +13,9 @@ status: stable
 
 **DaemonSet** 确保每个（或部分）集群节点上都运行一个 Pod 副本。当新节点加入集群时，会自动部署 Pod；节点移除时，Pod 被回收。适用于需要在每个节点上运行的守护进程。
 
-![创建守护进程集表单](imgs/daemonset-form.svg)
+![守护进程集列表](imgs/daemonsets.webp)
 
-*图：创建守护进程集表单中的调度设置与容器配置。*
+*图：工作负载 → 守护进程集 页面与“创建 守护进程集”入口；示例环境当前命名空间暂无守护进程集。*
 
 ### 典型用例
 
@@ -31,11 +31,11 @@ status: stable
 
 ### 创建 DaemonSet
 
-KDO 管理员界面提供 DaemonSet 管理功能：
+管理员控制台提供 DaemonSet 管理能力：
 
-1. 进入 **管理员界面 → 工作负载 → 守护进程集**
-2. 点击 **新建守护进程集**
-3. 填写表单：
+1. 进入 **工作负载 → 守护进程集**
+2. 点击 **创建 守护进程集**，可使用表单或 YAML 编辑
+3. 填写表单（字段以实际界面为准）：
 
 | 字段 | 说明 | 示例 |
 |------|------|------|
@@ -47,7 +47,7 @@ KDO 管理员界面提供 DaemonSet 管理功能：
 | **环境变量** | 配置注入 | `FLUENTD_CONF=fluent.conf` |
 | **资源限制** | CPU/Memory 请求和限制 | 200m/256Mi |
 
-4. 点击 **添加**
+4. 保存后确认 DaemonSet 已出现在列表；示例环境为空时会显示“没有找到 守护进程集”
 
 ### 编辑 DaemonSet
 

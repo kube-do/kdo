@@ -5,7 +5,7 @@ sidebar_position: 2
 doc_type: how-to
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -21,7 +21,7 @@ status: stable
 - 项目角色和示例资源
 - KDO CRD、Webhook、RBAC
 
-第三方组件（Kubernetes、Keycloak、Harbor、Prometheus、Grafana、Tekton、Kubeapps、Logging/Loki、MinIO、NFS、cert-manager、Shipwright、Lightspeed）保持冻结：
+第三方组件（Kubernetes、Casdoor/Keycloak、PostgreSQL、Harbor、Prometheus、Grafana、Tekton、软件目录、Logging/Loki、MinIO、NFS、cert-manager、Shipwright、Lightspeed）保持冻结：
 
 - 升级前，preflight 会校验 Helm 管理的第三方组件实际版本与 `release.yaml` 中的 `thirdParty` 基线一致。
 - Tekton、Prometheus、Logging 由 `release.yaml` 与 `versions.env` 的一致性校验覆盖。
@@ -52,7 +52,7 @@ kdo-install upgrade -config kdo-install.yaml --plan
 
 # 集群与关键组件
 kubectl get node
-kubectl get pod -A | grep -E 'kubedo|kdc|console|keycloak|harbor|tekton|pipelines-as-code'
+kubectl get pod -A | grep -E 'kubedo|kdc|console|casdoor|keycloak|postgres|harbor|tekton|pipelines-as-code'
 kubectl get pvc -A
 ```
 
@@ -83,13 +83,13 @@ kubectl get pvc -A
 kdo-install status -config kdo-install.yaml
 kdo-install access-info -config kdo-install.yaml
 
-kubectl get pod -A | grep -E 'kubedo|kdc|console|keycloak|harbor|tekton|pipelines-as-code'
+kubectl get pod -A | grep -E 'kubedo|kdc|console|casdoor|keycloak|postgres|harbor|tekton|pipelines-as-code'
 kubectl get ingress -A
 ```
 
 验证清单：
 
-- Console、Keycloak、Harbor、Grafana、PAC 可以正常登录。
+- Console、Casdoor（或 Keycloak）、Harbor、Grafana、PAC 可以正常登录。
 - 现有用户、项目、环境、应用和流水线仍在。
 - 新建一个测试应用并触发一次构建，确认 PAC、Tekton、Harbor 和 GitOps 写回正常。
 - 告警、日志、事件和通知渠道正常。
@@ -107,7 +107,7 @@ kdo-install upgrade -config kdo-install.yaml --rollback -yes
 
 1. **组件回滚**：使用 `upgrade --rollback` 恢复 KDC、Console、PAC 等工作负载。
 2. **配置回滚**：从 `/root/kdo-backup-<时间>/` 或配置备份中恢复 ConfigMap、Secret、Ingress 和 RBAC。
-3. **数据回滚**：当升级包含数据库或存储迁移时，按[备份与恢复](/docs/admin/maintenance/backup-restore/)恢复 Keycloak、Harbor、MinIO、Prometheus/Loki 或 PVC 数据。
+3. **数据回滚**：当升级包含数据库或存储迁移时，按[备份与恢复](/docs/admin/maintenance/backup-restore/)恢复 Casdoor/Keycloak、PostgreSQL、Harbor、MinIO、Prometheus/Loki 或 PVC 数据。
 
 注意事项：
 
@@ -125,7 +125,7 @@ kdo-install upgrade -config kdo-install.yaml --rollback -yes
 
 **升级后 Console 无法登录**
 
-检查 Keycloak Pod、OIDC issuer、client secret 和 `kubedo-system/console` 配置。必要时恢复升级前的认证配置。
+检查 Casdoor/Keycloak Pod、PostgreSQL、OIDC issuer、client secret 和 `kubedo-system/console` 配置。必要时恢复升级前的认证配置。
 
 **升级后流水线无法触发**
 

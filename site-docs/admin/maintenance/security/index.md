@@ -5,7 +5,7 @@ sidebar_position: 4
 doc_type: how-to
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -17,14 +17,14 @@ status: stable
 - 为人员建立独立账号，不共享管理员账号。
 - 按最小权限分配角色，定期复核 `ClusterRoleBinding`、`RoleBinding` 和项目成员。
 - 为自动化任务使用独立 ServiceAccount，不使用个人账号。
-- 开启 Keycloak 的强密码、会话超时和登录审计策略。
+- 开启身份提供商（默认 Casdoor，或可选的 Keycloak/外部 OIDC）的强密码、会话超时和登录审计策略。
 - 关键操作保留审计日志，日志保存时间满足组织要求。
 
-参考：[RBAC](/docs/admin/access-control/rbac/)、[Keycloak](/docs/admin/access-control/keycloak/)、[用户管理](/docs/admin/access-control/)。
+参考：[RBAC](/docs/admin/access-control/rbac/)、[用户管理](/docs/admin/access-control/)、[Keycloak 用户管理（可选）](/docs/admin/access-control/keycloak/)。
 
 ## 网络与入口
 
-- Console、Keycloak、Harbor、Grafana、PAC 只暴露必要入口。
+- Console、Casdoor/Keycloak、Harbor、Grafana、PAC 和通知服务只暴露必要入口。
 - 生产环境使用 TLS；证书由可信 CA 或集群 CA 签发，并监控到期时间。
 - 为命名空间配置 NetworkPolicy，默认拒绝不必要的跨命名空间流量。
 - Ingress 只开放必要路径和主机名，管理入口限制来源 IP 或 VPN。

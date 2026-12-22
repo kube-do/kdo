@@ -1,11 +1,11 @@
 ---
-title: "管理员界面"
-description: "管理员界面主要面向管理员和资深Kubernetes用户使用，需要对Kubernetes有一定的运维知识。 明显的区别，管理员是通过命名空间（Namespace）的方式管理资源，而开发者是通过项目+环境+应用的模型来管理资源。"
+title: "管理员控制台"
+description: "管理员控制台面向集群管理员和平台运维人员，用于管理集群、节点、命名空间、用户与 RBAC、资源配额、网络、存储、可观测性和平台配置。管理视图以集群和命名空间资源为中心，与开发者视图的“项目 + 环境 + 应用”模型互补。"
 sidebar_position: 0
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -13,45 +13,65 @@ status: stable
 
 :::note
 
-管理员界面主要面向管理员和资深Kubernetes用户使用，需要对Kubernetes有一定的运维知识。
-明显的区别，管理员是通过命名空间（Namespace）的方式管理资源，而开发者是通过项目+环境+应用的模型来管理资源。
+管理员控制台面向集群管理员、平台管理员和需要管理集群级资源的运维人员。使用前应具备 Kubernetes、RBAC、网络、存储和可观测性的基础知识。
 
 :::
 
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" poster="/media/docs/admin/imgs/admin-start-poster.webp" aria-label="管理员界面"><source src="/media/docs/admin/imgs/admin-start.mp4" type="video/mp4" /></video>
+KDO 控制台同时提供**开发者视图**和**管理员视图**。两者的核心区别是管理对象和操作范围：
 
-## 导航结构
+| 视图 | 核心模型 | 主要操作 |
+|---|---|---|
+| 开发者视图 | 应用项目 → 应用环境 → 应用 | 通过 Git 应用、流水线、构建、发布历史管理应用，在项目环境和命名空间中查看工作负载与配置 |
+| 管理员视图 | 集群 → 节点 → 命名空间 → 集群级资源 | 管理集群接入、节点、命名空间、用户和权限、配额、运算符、平台配置、通知与证书 |
 
-```mermaid
-flowchart TD
-    A[管理员界面] --> B[以命名空间管理资源]
-    A --> C[集群与节点]
-    A --> D[命名空间与配额]
-    A --> E[应用项目]
-    A --> F[工作负载]
-    A --> G[网络]
-    A --> G1[Gateway API]
-    A --> H[存储]
-    A --> I[可观测性]
-    A --> J[用户与权限]
-    A --> K[通知中心]
-    A --> L[平台配置]
-    A --> M[Operator]
-    A --> N[运维与安全]
-    O[开发者界面] --> P[以项目 + 环境 + 应用管理资源]
-```
+管理员视图的左侧导航以集群资源类型组织，当前主要分组包括：
 
-管理员与开发者面对同一套集群资源，但入口与资源组织方式不同：管理员直接操作命名空间级对象，开发者围绕项目、环境和应用展开。
+| 分组 | 主要入口 | 典型用途 |
+|---|---|---|
+| 主页 | 概述、搜索、API Explorer、事件 | 查看集群概览和跨资源查询 |
+| 喜爱 | 常用资源快捷入口 | 收藏常用页面 |
+| 生态系统 | Helm 应用、软件目录、安装的 Operators | 管理 Helm 发布和 Operator 生命周期 |
+| 工作负载 | 组件拓扑、容器组、无状态、有状态、Kruise 工作负载、守护进程集、副本集、定时任务、作业、保密字典、配置映射、自动缩放器和中断预算 | 查看和维护各类工作负载及配置资源 |
+| 流水线 | 概述、流水线、任务、触发器 | 管理 Tekton 流水线资源 |
+| 无服务器 | 服务、事件、功能 | 查看 Knative 等无服务器资源 |
+| 网络 | 服务、路由、网络策略 | 管理集群内服务和入口流量 |
+| Gateway API | 网关、各类路由、网关类、引用授权和后端 TLS 策略 | 管理 Gateway API 资源 |
+| 存储 | 持久性卷、持久性卷声明、存储类、卷快照及快照类 | 管理持久化存储资源 |
+| 观察 | 警报、指标、仪表板、目标、告警配置、规则和聚合日志 | 查看可观测性数据和配置告警 |
+| 用户管理 | 用户、组、服务帐户、角色、角色绑定、节点、命名空间、应用项目、资源配额、限制范围、自定义资源定义 | 管理身份、权限、工作负载范围和集群扩展资源 |
+| 管理 | 集群、平台配置、通知、证书 | 管理集群接入、平台级配置、通知服务和证书 |
 
-## 快速入口
+## 管理员与开发者视角
 
-| 入口 | 说明 |
-|---|---|
-| [管理员概览](/docs/admin/overview/) | 管理对象、常用任务与权限模型 |
-| [集群与节点](/docs/admin/clusters/) | 纳管集群、查看节点状态与容量 |
-| [命名空间与配额](/docs/admin/namespaces/) | Namespace、ResourceQuota、LimitRange、AppProject |
-| [Gateway API 网关与路由](/docs/admin/networking/gateway-api/) | 网关、HTTP/gRPC/TLS/TCP/UDP 路由、跨命名空间引用与后端 TLS |
-| [用户与权限](/docs/admin/access-control/) | 用户、用户组、角色与 RBAC |
-| [存储](/docs/admin/storage/) | StorageClass、PV/PVC、快照与扩容 |
-| [可观测性](/docs/observability/) | 集群监控、日志、告警与事件 |
-| [平台配置](/docs/admin/platform-config/) | Console 配置、认证、镜像仓库与代理 |
+- **开发者视图**从“应用项目”和“应用环境”出发，项目角色决定开发者能操作哪些环境。开发者可以看到项目内的全部环境，但只有被授予相应角色后才能修改资源和运行流水线。
+- **管理员视图**从 Kubernetes 资源出发，直接操作集群级资源和命名空间内的资源。管理员可以创建命名空间和分配 RBAC，也可以通过[应用项目](/docs/admin/namespaces/appprojects/)管理 KDO 项目。
+- 管理员视图的权限同样受 Kubernetes RBAC 约束。具有集群管理员或平台管理员权限的账号能执行本指南中的大多数操作；如果只能访问部分命名空间，菜单中可能只显示有权访问的命名空间和资源。
+
+![管理员控制台概述](imgs/admin-dashboard.webp)
+
+*图：管理员视角的控制台概述，展示集群状态、活动警报、集群利用率、库存和当前事件。*
+
+## 常用入口
+
+| 任务 | 入口 | 参考 |
+|---|---|---|
+| 接入或查看集群 | 管理 → 集群 | [集群管理](/docs/admin/clusters/) |
+| 添加或维护节点 | 用户管理 → 节点 | [节点管理](/docs/admin/clusters/nodes/) |
+| 管理命名空间和配额 | 用户管理 → 命名空间 / 资源配额 / 限制范围 | [命名空间](/docs/admin/namespaces/) |
+| 管理用户、组和 RBAC | 用户管理 → 用户 / 组 / 服务帐户 / 角色 / 角色绑定 | [用户管理](/docs/admin/access-control/) |
+| 管理应用项目 | 用户管理 → 应用项目 | [应用项目](/docs/admin/namespaces/appprojects/) |
+| 安装 Helm 应用和 Operators | 生态系统 → Helm 应用 / 软件目录 / 安装的 Operators | [生态系统](/docs/admin/operators/) |
+| 管理网络和 Gateway API | 网络 / Gateway API | [网络](/docs/admin/networking/) |
+| 管理持久化存储 | 存储 → 持久性卷 / 持久性卷声明 / 存储类 | [存储](/docs/admin/storage/) |
+| 查看告警和日志 | 观察 → 警报 / 指标 / 日志 | [可观测性](/docs/observability/) |
+| 配置通知服务和通知渠道 | 管理 → 通知 | [通知中心](/docs/admin/notifications/) |
+| 修改平台设置 | 管理 → 平台配置 | [平台配置](/docs/admin/platform-config/) |
+| 管理证书 | 管理 → 证书 | [证书管理](/docs/admin/maintenance/certificates/) |
+| 备份、恢复和升级 | 命令行和安装器任务 | [备份与恢复](/docs/admin/maintenance/backup-restore/) |
+
+## 下一步
+
+- [管理员概览](/docs/admin/overview/)：了解管理员视图各功能模块和对象模型。
+- [用户管理](/docs/admin/access-control/)：理解用户、组、服务帐户和角色绑定。
+- [集群管理](/docs/admin/clusters/)：查看集群连接、组件状态和添加集群。
+- [平台配置](/docs/admin/platform-config/)：配置登录方式、镜像仓库、监控、界面和扩展。

@@ -5,7 +5,7 @@ sidebar_position: 2
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -17,10 +17,12 @@ KDO Console 提供图形化的**多集群管理**能力。所有被纳管的集�
 
 | 页面 | 路径 | 说明 |
 |------|------|------|
-| 集群列表 | `/cluster-management` | 管理员视角 → **管理 → 集群**，查看所有纳管集群 |
+| 集群列表 | `/cluster-management` | **管理 → 集群**，查看所有纳管集群 |
 | 集群详情 | `/cluster-management/<name>` | 点击列表中的集群名称进入，查看组件健康状态 |
 
-![cluster-list.png](imgs/cluster-list.webp)
+![集群列表](imgs/cluster-list.webp)
+
+*图：管理 → 集群 列表，可查看集群 API 服务器、角色、连接状态、客户端证书剩余时间和镜像仓库。*
 
 ## 核心概念
 
@@ -93,7 +95,7 @@ spec:
   clusterLoggingURL: http://logging-gateway.example.com/
   defaultDomain: example.com
   registryURL: https://hub.example.com
-  oidcIssuerURL: https://keycloak.example.com/realms/kdo
+  oidcIssuerURL: https://sso.example.com
   insecureSkipTLSVerify: false
 status:
   version: v1.31.13
@@ -125,21 +127,23 @@ KDC Controller **每 5 分钟**探测一次各组件 URL，并把结果写入 `s
 - 探测超时为 5 秒；失败原因记录在 `message` 字段。
 - 详情页对各组件不可用给出业务化提示，例如 **Metering 不可用 → “监控不可用，请检查监控 URL”**。
 
-![cluster-status.png](imgs/cluster-status.webp)
+![集群组件状态](imgs/cluster-status.webp)
+
+*图：集群详情下方的组件状态表，显示 API 服务器、Alertmanager、监控、日志和镜像仓库等组件的可用性与最近检查时间。*
 
 ## 控制台操作
 
 ### 集群列表
 
-列表列包含：**Name / API Server / Role / Connection / Certificate / Registry / Actions**。
+列表列包含：**名称 / API 服务器 / 角色 / 连接状态 / 证书 / 镜像仓库 / 操作**。
 
-- **Role**：主集群显示 `Admin`，托管集群显示 `Member`。
-- **Connection**：读取 `Connected` 条件，显示 *Connected* / *Disconnected* / *Unknown*。
-- **Certificate**：托管集群显示客户端证书剩余有效天数（少于 30 天橙色、过期红色）；主集群使用 ServiceAccount，显示 `ServiceAccount`。
+- **角色**：主集群（`local-cluster`）显示 `Admin`，托管集群显示 `Member`。
+- **连接状态**：读取 `Connected` 条件，页面显示“已连接”等连接状态；主集群和托管集群分别显示集群角色及连接情况。
+- **证书**：托管集群显示客户端证书剩余有效天数（少于 30 天橙色、过期红色）；主集群使用服务帐户，显示“服务帐户”。
 
 ### 添加集群
 
-点击 **添加集群**，填写名称、kubeconfig（必填）及各组件 URL 后保存。保存前后端会先执行校验：
+点击 **添加集群**，填写集群名称、显示名称、说明、API 服务器 URL、监控 URL、日志 URL、默认域名、镜像仓库 URL 和 kubeconfig 等信息后保存。页面会展示校验、添加和取消操作。保存前后端会先执行校验：
 
 - kubeconfig 可解析、可连接、可访问目标集群；
 - kubeconfig 必须具备**集群管理员权限**（对 namespaces、serviceaccounts、secrets、rolebindings、clusterrolebindings 等具备创建/删除权限）；
@@ -148,13 +152,17 @@ KDC Controller **每 5 分钟**探测一次各组件 URL，并把结果写入 `s
 
 校验不通过会阻止创建/更新，并在弹窗中展示原因。
 
-![add-cluster.png](imgs/add-cluster.webp)
+![添加集群表单](imgs/add-cluster.webp)
+
+*图：添加集群抽屉，可填写集群基本信息、各组件 URL 和 kubeconfig。*
 
 ### 集群详情
 
-点击列表中的集群名称进入详情页，可查看集群基本信息（名称、显示名称、描述、各组件 URL、默认域名、镜像仓库 URL）以及 Kubernetes 版本、最近连接时间和各组件健康状态。
+点击列表中的集群名称进入详情页，可查看集群基本信息（名称、显示名称、API 服务器、监控 URL、Alertmanager URL、日志 URL、默认域名、镜像仓库 URL、版本和最近连接时间）以及各组件健康状态和最近检查时间。托管集群详情页的路径形如 `/cluster-management/k8s1`。
 
-![cluster-detail.png](imgs/cluster-detail.webp)
+![集群详情](imgs/cluster-detail.webp)
+
+*图：集群详情页显示开发环境集群为主集群，并展示 API 服务器、监控、Alertmanager、日志、默认域名、镜像仓库和版本等信息。*
 
 ### 编辑与删除
 

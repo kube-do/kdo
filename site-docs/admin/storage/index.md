@@ -1,17 +1,17 @@
 ---
 title: "存储"
-description: "存储管理 模块面向集群管理员，提供持久化存储资源的全生命周期管理，包括持久卷（PV）、存储类（StorageClass）、卷快照（VolumeSnapshot）等。管理员负责底层存储后端的配置、维护和容量规划，为开发者提供稳定高效的存储服务。"
+description: "管理员通过左侧 存储 菜单管理持久性卷（PV）、持久性卷声明（PVC）、存储类（StorageClass）、卷快照、卷快照类和卷快照内容，负责存储后端配置、容量规划和数据保护。"
 sidebar_position: 6
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 ## 介绍
 
-**存储管理**模块面向集群管理员，提供持久化存储资源的全生命周期管理，包括持久卷（PV）、存储类（StorageClass）、卷快照（VolumeSnapshot）等。管理员负责底层存储后端的配置、维护和容量规划，为开发者提供稳定高效的存储服务。
+管理员控制台的 **存储** 菜单提供持久化存储资源的全生命周期管理，包括持久性卷（PV）、持久性卷声明（PVC）、存储类（StorageClass）、卷快照（VolumeSnapshot）、卷快照类（VolumeSnapshotClass）和卷快照内容（VolumeSnapshotContent）。管理员负责底层存储后端的配置、维护和容量规划，为开发者提供稳定高效的存储服务。
 
 ### 核心职责
 
@@ -28,15 +28,25 @@ status: stable
 ### 常用任务
 
 - [管理存储类](/docs/admin/storage/) - 创建、编辑 StorageClass
-- [查看持久卷](/docs/admin/storage/) - 集群 PV 概览和状态
+- [查看持久性卷](/docs/admin/storage/) - 集群 PV 概览和状态
 - [管理卷快照](/docs/admin/storage/) - 创建快照、恢复数据
 - [PVC 扩容与容量管理](/docs/admin/storage/) - 调整存储容量与使用趋势
 - [CSI 驱动与存储类](/docs/admin/storage/) - 安装、升级 CSI 插件
 
 ### 访问路径
 
-管理员界面左侧菜单：
-- **存储** → 自动跳转到 KDO 存储管理页面（复用开发者界面的部分功能，但可查看所有命名空间）
+管理员控制台左侧 **存储** 菜单包含：
+
+| 菜单 | 作用域 | 路径 |
+|---|---|---|
+| 持久性卷 | 集群级 | `/k8s/cluster/core~v1~PersistentVolume` |
+| 持久性卷声明 | 命名空间级 | `/k8s/ns/:ns/core~v1~PersistentVolumeClaim` |
+| 存储类 | 集群级 | `/k8s/cluster/storage.k8s.io~v1~StorageClass` |
+| 卷快照 | 命名空间级 | `/k8s/ns/:ns/snapshot.storage.k8s.io~v1~VolumeSnapshot` |
+| 卷快照类 | 集群级 | `/k8s/cluster/snapshot.storage.k8s.io~v1~VolumeSnapshotClass` |
+| 卷快照内容 | 集群级 | `/k8s/cluster/snapshot.storage.k8s.io~v1~VolumeSnapshotContent` |
+
+管理员可以查看所有命名空间的持久性卷声明和卷快照，与其他命名空间级资源一样通过命名空间选择器切换。
 
 ---
 
@@ -44,7 +54,11 @@ status: stable
 
 ## 核心概念
 
-### 持久卷 (PV) vs 持久卷声明 (PVC)
+![持久性卷列表](imgs/persistent-volumes.webp)
+
+*图：存储 → 持久性卷 列表，可查看卷名称、状态、容量、声明和标签等。*
+
+### 持久性卷 (PV) vs 持久性卷声明 (PVC)
 
 Kubernetes 存储采用**两级模型**：
 
@@ -96,7 +110,7 @@ flowchart TD
 | `CSI` | 由驱动管理 | 标准化接入第三方存储 |
 | `Local` | 与节点绑定 | 高性能本地盘；需考虑调度和可用性 |
 | `NFS` | 由 NFS 服务端管理 | KDO 默认存储，开发测试常用 |
-| CephFS / RBD / iSCSI 等 | 由企业存储管理 | 企业级共享或块存储 |
+| CephFS / RBD / iSCSI 等 | 由企业存储系统管理 | 企业级共享或块存储 |
 
 ### 访问模式
 
@@ -119,15 +133,25 @@ RWO 限制的是“挂载节点”，不是“Pod 数量”；同一节点上的
 
 ### KDO 默认存储
 
-KDO 默认内置 NFS 存储，提供简单的网络存储方案，适合开发测试和对性能、安全要求不高的场景。生产环境建议使用企业级 CSI 存储，并根据数据重要性配置快照、备份和 `Retain` 策略。
+KDO 示例环境提供 `nfs-client`、`rook-ceph-block`、`cephfs`、`local-volume` 等 StorageClass。NFS 适合开发测试和对性能、安全要求不高的场景；生产环境建议根据业务选择企业级 CSI 存储，并配置快照、备份和 `Retain` 策略。
 
 ---
 
 ## 功能概览
 
-### 1. 存储类 (StorageClass)
+### 1. 持久性卷声明 (PVC)
 
-StorageClass 定义了存储的"种类"和供应参数：
+![持久性卷声明列表](imgs/persistent-volume-claims.webp)
+
+*图：存储 → 持久性卷声明 列表，可查看名称、状态、绑定的持久性卷、容量、使用量、存储类和操作。*
+
+### 2. 存储类 (StorageClass)
+
+![存储类列表](imgs/storage-classes.webp)
+
+*图：存储 → 存储类 列表，可查看名称、置备程序、重新声明策略和默认存储类标记。*
+
+StorageClass 定义了存储的“种类”和供应参数：
 
 | 参数 | 说明 | 示例 |
 |------|------|------|
@@ -137,9 +161,13 @@ StorageClass 定义了存储的"种类"和供应参数：
 | `volumeBindingMode` | 绑定时机（ Immediate / WaitForFirstConsumer） | `WaitForFirstConsumer` 延迟绑定 |
 | `allowVolumeExpansion` | 是否支持扩容 | `true` |
 
-KDO 默认提供：
+当前示例集群中可看到以下 StorageClass（具体列表以实际集群为准）：
 - `nfs-client`：内置 NFS 存储，适用于开发/测试
-- `managed-csi`：云平台托管存储（生产环境，如 AWS EBS、阿里云 ESSD）
+- `rook-ceph-block`：Ceph RBD 块存储，标记为默认 StorageClass
+- `cephfs`：CephFS 共享文件存储
+- `local-volume`：本地卷，绑定节点本地存储
+
+生产环境可根据集群存储后端安装其他 CSI 驱动（如云盘、企业存储 CSI）并创建对应 StorageClass。
 
 ### 2. 卷快照 (VolumeSnapshot)
 
@@ -255,9 +283,9 @@ KDO 默认提供：
 
 ---
 
-## 与开发者界面的区别
+## 与开发者视角的区别
 
-开发者界面的 **网络存储 → 持久卷声明** 仅允许开发者创建和查看**自己命名空间**的 PVC。管理员可以：
+开发者控制台的 **网络存储 → 持久性卷声明** 允许开发者在项目环境对应的命名空间中创建和查看 PVC。管理员视角在 `存储` 菜单中提供更完整的管理能力，可以：
 
 - 查看**所有命名空间**的 PVC 和 PV
 - 创建和管理 StorageClass
@@ -273,4 +301,4 @@ KDO 默认提供：
 - [Kubernetes StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/)
 - [Kubernetes VolumeSnapshot](https://kubernetes.io/docs/concepts/storage/volume-snapshots/)
 - [CSI 规范](https://github.com/container-storage-interface/spec)
-- [开发者持久卷声明指南](/docs/developer/network-storage/pvc/)
+- [开发者持久性卷声明指南](/docs/developer/network-storage/pvc/)

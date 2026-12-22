@@ -5,7 +5,7 @@ sidebar_position: 2
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -13,13 +13,15 @@ status: stable
 
 :::note
 
-本页展示集群中已安装的 Operator，可查看 CSV 状态、批准策略以及由该 Operator 管理的自定义资源。
+管理员在 **生态系统 → 安装的 Operators**（`/k8s/ns/:ns/operators.coreos.com~v1alpha1~ClusterServiceVersion`）中查看当前命名空间已安装的 Operator。列表中的 Operator 由 ClusterServiceVersion（CSV）表示，可查看 CSV 状态、版本、批准策略以及由该 Operator 提供的自定义资源和 CRD。
+
+Operator 通常安装在对应的命名空间（例如 `operators` 或项目专用命名空间）；因此切换左侧命名空间后，列表内容会随之变化。
 
 :::
 
-![已安装 Operators 列表](imgs/operators-page.svg)
+![安装的 Operators](imgs/operators.webp)
 
-*图：已安装 Operators 列表与 CSV 状态。*
+*图：生态系统 → 安装的 Operators，示例环境当前命名空间暂未安装 Operator。*
 
 ## Operator 生命周期
 
@@ -101,6 +103,6 @@ Operator 安装成功后，会注册一个或多个 CRD。可在 Operator 详情
 ## 相关文档
 
 - [Operator 管理](/docs/admin/operators/)
-- [OperatorHub](/docs/admin/operators/operator-hub/)
+- [软件目录（Operator 目录）](/docs/admin/operators/operator-hub/)
 - [自定义资源定义](/docs/admin/namespaces/crd/)
 - [事件](/docs/observability/events/)

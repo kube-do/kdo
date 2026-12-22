@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -21,10 +21,8 @@ status: stable
 
 | 页面 | 路径 | 说明 |
 |------|------|------|
-| 证书列表 | `/k8s/cluster/kube-do.cn~v1~KdcCertificate` | 管理员视角 → **管理 → 证书** |
+| 证书列表 | `/k8s/cluster/kube-do.cn~v1~KdcCertificate` | **管理 → 证书** |
 | 证书详情 | 同上 + `/<name>` | 查看证书信息、Conditions 与分发目标 |
-
-![certificate-list.png](imgs/certificate-list.webp)
 
 ## 工作原理
 
@@ -148,9 +146,11 @@ spec:
 
 ### 证书列表
 
-列表列：**名称 / 域名 / 到期时间 / 集群 / 自动替换 / 目标数 / 创建时间**。到期时间少于 30 天显示橙色、已过期显示红色。
+列表列：**名称 / 域名 / 到期时间 / 集群 / 自动替换 / 目标 / 创建时间 / 操作**。到期时间少于 30 天显示橙色，已过期显示红色。页面右上角提供 **创建证书** 按钮。
 
-![证书列表](imgs/certificate-list.webp)
+![证书列表](imgs/certificates.webp)
+
+*图：管理 → 证书 列表，展示证书域名、到期时间、适用集群、自动替换开关和分发目标数量。*
 
 ### 创建证书
 
@@ -160,15 +160,11 @@ spec:
 
 ### 证书详情
 
-![certificate-detail.png](imgs/certificate-detail.webp)
-
 - **详情**：域名、证书来源、Secret 名称、集群、到期时间、自动替换、分发策略、Conditions。
 - **证书**：在线预览来源证书内容 —— Subject、Issuer、序列号、有效期、Subject Alternative Names、公钥/签名算法、密钥长度、是否 CA、KeyUsage，以及原始 PEM。
 
 
 - **目标**：分发目标表格，含命名空间、Ingress、Secret、当前到期时间、来源、是否替换、消息；每行可**查看证书**（预览该目标 Secret 当前实际生效的证书）。
-
-  ![certificate-targets.png](imgs/certificate-targets.webp)
 
 - **YAML**：查看/编辑原始 YAML。
 

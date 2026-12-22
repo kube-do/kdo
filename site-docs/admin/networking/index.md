@@ -5,25 +5,33 @@ sidebar_position: 5
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-## 和开发者界面的区别
-
-管理员的网络界面主要增加了网络策略页面。
-
 ## 管理员网络菜单
-1. [服务](/docs/developer/network-storage/service/)
-2. [路由](/docs/developer/network-storage/ingress/)
-3. [网络策略](/docs/admin/networking/network-policies/)
-4. [Gateway API 网关与路由](/docs/admin/networking/gateway-api/)
+
+管理员控制台将基础网络资源和管理员网络策略放在 **网络** 分组下，并将 Gateway API 单独作为顶级菜单组：
+
+**网络**：
+1. [服务](/docs/developer/network-storage/service/)（Service）
+2. [路由](/docs/developer/network-storage/ingress/)（Ingress）
+3. [网络策略](/docs/admin/networking/network-policies/)（NetworkPolicy）
+
+**Gateway API**：
+1. 网关（Gateway）
+2. HTTP 路由、gRPC 路由、TLS 路由、TCP 路由、UDP 路由
+3. 网关类（GatewayClass）
+4. 引用授权（ReferenceGrant）
+5. 后端 TLS 策略（BackendTLSPolicy）
+
+完整字段说明和示例见 [Gateway API 网关与路由](/docs/admin/networking/gateway-api/)。
 
 ## 功能地图
 
 ```mermaid
 flowchart TD
-    A[管理员网络] --> B[服务 Service]
+    A[管理员控制台网络] --> B[服务 Service]
     A --> C[路由 Ingress]
     A --> D[网络策略 NetworkPolicy]
     A --> M[Gateway API]

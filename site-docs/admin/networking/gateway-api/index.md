@@ -5,7 +5,7 @@ sidebar_position: 2
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -222,12 +222,16 @@ BackendTLSPolicy 以及各控制器自定义策略通过 `targetRefs` 附加到�
 
 ## 进入 Gateway API 菜单
 
-1. 切换到 **管理员界面**。
+1. 确认当前为 **管理员视角**（在左上角视角选择中切换到“管理员”）。
 2. 在左侧导航中找到 **Gateway API** 分组。该分组位于 **网络** 之后。
 3. 根据要管理的资源选择 **网关**、**HTTP 路由**、**网关类** 等入口。
 4. 使用页面顶部的命名空间选择器切换命名空间；GatewayClass 是集群级资源，不受命名空间限制。
 
 如果看不到该分组，请先检查 Gateway API CRD 是否安装、`GATEWAY_API` 功能开关是否启用，以及当前账号是否具备对应资源的查看权限。
+
+![Gateway 列表](imgs/gateways.webp)
+
+*图：Gateway API → 网关 列表与“创建 网关”入口；示例环境当前命名空间暂无网关资源。*
 
 ## 图形化表单的通用操作
 
