@@ -1,242 +1,73 @@
 ---
 title: "PHP 项目部署"
-description: "介绍 KDO 如何识别 PHP 项目、选择 PHP 版本、安装扩展、配置 Web 根目录并构建镜像，包含常见扩展说明。"
+description: "在 KDO 中通过 PHP 7.4/8.1-8.5 和 Laravel 开发模板创建、构建和部署 PHP 应用。"
 sidebar_position: 6
 doc_type: explanation
 audience: [developer]
 owner: docs-ops
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 ## 概述
-PHP（全称：PHP: Hypertext Preprocessor，即“PHP：超文本预处理器”）是一种广泛使用的开源服务器端脚本语言，尤其适用于Web开发。
-平台默认会根据源码根目录是否有`index.php` 文件或者 `composer.json`来识别为 PHP 项目.
 
-### shell hook 支持
+KDO 当前提供 PHP **7.4、8.1、8.2、8.3、8.4、8.5** 版本，开发模板为 **`laravel`**。创建 Git 应用并选择 PHP 模板后，平台会生成适配 Laravel 的示例项目、Dockerfile、部署清单和分支环境流水线。
 
-通过配置 `composer.json` 进行 shell hook 对调用
+旧文档中关于 **PHP 5.6、7.0、7.1** 以及大段按版本手工安装扩展的说明已过时；这些版本和旧的扩展选择流程不在当前模板和控制台表单中。
 
-```json
-{
-  "scripts": {
-    "pre-install-cmd": ["bash ./pre-install-cmd.sh"],
-    "post-install-cmd": ["bash ./post-install-cmd.sh"]
-  },
-  "require": {
-    "php": "7.1.21",
-    "ext-memcached": "*"
-  }
-}
-```
+## 可选版本与模板
 
-其中 `pre-install-cmd` 定义内容会在 install 前执行，`post-install-cmd` 定义内容会在 install 后执行，定义脚本必须提前创建并赋予执行权限
+| 开发语言 | 可选版本 | 开发模板 | 说明 |
+|---|---|---|---|
+| PHP | 7.4、8.1、8.2、8.3、8.4、8.5 | `laravel` | 当前仅提供 Laravel 开发模板 |
 
-### Composer 文件
+选择版本时应根据项目 `composer.json` 中的 `php` 约束和依赖包兼容性决定。Laravel 新版本通常需要较新的 PHP 版本，升级 PHP 时应同时检查扩展和依赖兼容性。
 
-默认源码根目录需要存在 `composer.json` 和 `composer.lock` 文件。`composer.lock` 其中可以通过如下命令生成
+## 创建与配置
 
-```php
-composer update --ignore-platform-reqs
-```
+1. 按 [创建并运行语言应用](/docs/developer/applications/languages/create-application/) 进入 **添加Git应用**。
+2. 开发语言选择 **PHP**，开发版本选择项目兼容的版本，开发模板选择 **`laravel`**。
+3. 在 **更多应用信息 → 应用端口** 中填写容器实际监听端口。模板可能使用 Nginx/Apache 或 PHP 内置服务器监听不同端口，请以初始化生成的 Dockerfile 和配置为准。
+4. 创建应用并初始化后，进入 **分支环境** 运行流水线，检查 Composer 安装、前端资源构建（如有）和镜像构建结果。
 
-### 扩展支持
+仓库应包含 `composer.json` 和 `composer.lock`。如果项目不是 Laravel，但可以适配模板的 PHP 运行环境，可以在初始化后替换为实际代码并修改 Dockerfile/启动命令；如果差异较大，建议使用 [构建](/docs/developer/applications/image-builds/) 配合自定义 Dockerfile 生成镜像，再通过 [部署镜像](/docs/developer/applications/manual-image/) 运行。
 
-#### PHP 5.6
+## 语言特定配置
 
-在 KDO 上自动启用以下内置扩展(此列表不包括默认情况下 PHP 启用的扩展，例如 [DOM](http://php.net/manual/book.dom)，[JSON](http://php.net/manual/book.json)，[PCRE](http://php.net/manual/book.pcre) 或 [PDO](http://php.net/manual/book.pdo)):
+- **Composer 依赖**：私有 Packagist/镜像源应在构建环境中配置凭据，不要把 Token 写入仓库；
+- **PHP 扩展**：当前控制台没有旧版文档中的扩展多选界面。需要额外扩展时，在仓库 Dockerfile 中安装，或联系平台管理员提供相应模板；
+- **环境配置**：`.env` 不要包含生产密钥并提交到仓库；使用 ConfigMap/Secret 注入 `APP_KEY`、数据库连接和其他敏感变量；
+- **存储目录**：Laravel 的 `storage`、`bootstrap/cache` 等目录需要可写；生产环境建议挂载持久性卷或使用共享存储；
+- **队列与定时任务**：如需队列 Worker 或定时任务，可在部署后单独创建工作负载或定时任务，并引用相同配置和 Secret；
+- **健康检查**：确保探针访问路径返回正常状态，并避免触发重型初始化逻辑。
 
-- [Bzip2](http://php.net/manual/book.bzip2)
-- [cURL](http://php.net/manual/book.curl)
-- [FPM](http://php.net/manual/book.fpm)
-- [mcrypt](http://php.net/manual/book.mcrypt)
-- [MySQL (PDO)](http://php.net/manual/ref.pdo-mysql) (uses [mysqlnd](http://php.net/manual/book.mysqlnd))
-- [MySQLi](http://php.net/manual/book.mysqli) (uses [mysqlnd](http://php.net/manual/book.mysqlnd))
-- [OPcache](http://php.net/manual/book.opcache)
-- [OpenSSL](http://php.net/manual/book.openssl)
-- [PostgreSQL](http://php.net/manual/book.pgsql)
-- [PostgreSQL (PDO)](http://php.net/manual/en/ref.pdo-pgsql.php)
-- [Readline](http://php.net/manual/book.readline)
-- [Sockets](http://php.net/manual/book.sockets)
-- [Zip](http://php.net/manual/book.zip)
-- [Zlib](http://php.net/manual/book.zlib)
+## 常见问题
 
-以下内置扩展已经构建为“共享”，可以通过 composer.json（括号中给出的内部标识符名称）启用：
+### 还可以选择 PHP 5.6、7.0 或 7.1 吗？
 
-- [BCMath](http://php.net/manual/book.bc) (`bcmath`)
-- [Calendar](http://php.net/manual/book.calendar) (`calendar`)
-- [Exif](http://php.net/manual/book.exif) (`exif`)
-- [FTP](http://php.net/manual/book.ftp) (`ftp`)
-- [GD](http://php.net/manual/book.image) (`gd`; with PNG, JPEG and FreeType support)
-- [GMP](http://php.net/manual/book.gmp) (`gmp`)
-- [gettext](http://php.net/manual/book.gettext) (`gettext`)
-- [IMAP](http://php.net/manual/book.imap) (`imap`; with SASL and Kerberos support)
-- [intl](http://php.net/manual/book.intl) (`intl`)
-- [LDAP](http://php.net/manual/book.ldap) (`ldap`; with SASL support)
-- [mbstring](http://php.net/manual/book.mbstring) (`mbstring`)
-- [MySQL](http://php.net/manual/en/book.mysql) (`mysql`; note that this extension is deprecated since PHP 5.5, please migrate to MySQLi or PDO)
-- [PCNTL](http://php.net/manual/book.pcntl) (`pcntl`)
-- [Shmop](http://php.net/manual/book.shmop) (`shmop`)
-- [SOAP](http://php.net/manual/book.soap) (`soap`)
-- [SQLite3](http://php.net/manual/book.sqlite3) (`sqlite3`)
-- [SQLite (PDO)](http://php.net/manual/en/ref.pdo-sqlite) (`pdo_sqlite`)
-- [XMLRPC](http://php.net/manual/book.xmlrpc) (`xmlrpc`)
-- [XSL](http://php.net/manual/book.xsl) (`xsl`)
+不能。当前控制台可选版本为 7.4 及 8.1～8.5。如果项目仍依赖旧 PHP 版本，需要先升级代码和依赖，或联系平台管理员评估是否能提供兼容模板。
 
-可以通过 composer.json 启用以下第三方扩展（括号中给出的内部标识符名称）：
+### 项目不是 Laravel 可以部署吗？
 
-- [APCu](http://pecl.php.net/package/apcu) (`apcu`; provides an apc extension for compatibility with legacy software)
-- [Blackfire](http://blackfire.io/) (`blackfire`)
-- [Cassandra](https://github.com/datastax/php-driver) (`cassandra`)
-- [ev](http://php.net/manual/book.ev) (`ev`)
-- [event](http://php.net/manual/book.event) (`event`)
-- [ImageMagick](http://php.net/manual/book.imagick) (`imagick`)
-- [memcached](http://php.net/manual/book.memcached) (`memcached`; built against a version of libmemcached with SASL support)
-- Mongo（旧扩展，仅用于兼容历史项目）(`mongo`)
-- [MongoDB](https://www.php.net/manual/en/book.mongodb.php) (`mongodb`)
-- [New Relic](http://newrelic.com/php) (`newrelic`; will automatically be enabled when the New Relic Add-On is detected during a build)
-- [OAuth](http://php.net/manual/book.oauth) (`oauth`)
-- [Phalcon](https://phalcon.io/) (`phalcon`)
-- [pq](https://mdref.m6w6.name/pq) (`pq`)
-- [rdkafka](https://pecl.php.net/package/rdkafka) (`rdkafka`)
-- [PHPRedis](http://pecl.php.net/package/redis) (`redis`)
+可以评估两种方式：
 
-#### PHP 7.0
+1. 使用 Laravel 模板初始化后替换源码并调整 Dockerfile；
+2. 使用 **应用管理 → 构建** 配置适合项目 Dockerfile 的构建策略，构建镜像后用 **部署镜像** 运行。
 
-在 KDO 上自动启用以下内置扩展(此列表不包括默认情况下 PHP 启用的扩展，例如 [DOM](http://php.net/manual/book.dom)，[JSON](http://php.net/manual/book.json)，[PCRE](http://php.net/manual/book.pcre) 或 [PDO](http://php.net/manual/book.pdo)):
+### Composer 安装失败或内存不足？
 
-- [Bzip2](http://php.net/manual/book.bzip2)
-- [cURL](http://php.net/manual/book.curl)
-- [FPM](http://php.net/manual/book.fpm)
-- [MySQL (PDO)](http://php.net/manual/ref.pdo-mysql) (uses [mysqlnd](http://php.net/manual/book.mysqlnd))
-- [MySQLi](http://php.net/manual/book.mysqli) (uses [mysqlnd](http://php.net/manual/book.mysqlnd))
-- [OPcache](http://php.net/manual/book.opcache)
-- [OpenSSL](http://php.net/manual/book.openssl)
-- [PostgreSQL](http://php.net/manual/book.pgsql)
-- [PostgreSQL (PDO)](http://php.net/manual/en/ref.pdo-pgsql.php)
-- [Readline](http://php.net/manual/book.readline)
-- [Sockets](http://php.net/manual/book.sockets)
-- [Zip](http://php.net/manual/book.zip)
-- [Zlib](http://php.net/manual/book.zlib)
+检查网络是否能访问 Packagist/GitHub、是否需要私有镜像源配置，以及 Composer 内存限制。可查看流水线日志，必要时在构建命令中增加 `COMPOSER_MEMORY_LIMIT=-1` 或优化依赖。
 
-以下内置扩展已经构建为“共享”，可以通过 composer.json（括号中给出的内部标识符名称）启用：
+### 修改 PHP 版本后需要注意什么？
 
-- [BCMath](http://php.net/manual/book.bc) (`bcmath`)
-- [Calendar](http://php.net/manual/book.calendar) (`calendar`)
-- [Exif](http://php.net/manual/book.exif) (`exif`)
-- [FTP](http://php.net/manual/book.ftp) (`ftp`)
-- [GD](http://php.net/manual/book.image) (`gd`; with PNG, JPEG and FreeType support)
-- [GMP](http://php.net/manual/book.gmp) (`gmp`)
-- [gettext](http://php.net/manual/book.gettext) (`gettext`)
-- [IMAP](http://php.net/manual/book.imap) (`imap`; with SASL and Kerberos support)
-- [intl](http://php.net/manual/book.intl) (`intl`)
-- [LDAP](http://php.net/manual/book.ldap) (`ldap`; with SASL support)
-- [mbstring](http://php.net/manual/book.mbstring) (`mbstring`)
-- [mcrypt](http://php.net/manual/book.mcrypt) (`mcrypt`)
-- [PCNTL](http://php.net/manual/book.pcntl) (`pcntl`)
-- [Shmop](http://php.net/manual/book.shmop) (`shmop`)
-- [SOAP](http://php.net/manual/book.soap) (`soap`)
-- [SQLite3](http://php.net/manual/book.sqlite3) (`sqlite3`)
-- [SQLite (PDO)](http://php.net/manual/en/ref.pdo-sqlite) (`pdo_sqlite`)
-- [XMLRPC](http://php.net/manual/book.xmlrpc) (`xmlrpc`)
-- [XSL](http://php.net/manual/book.xsl) (`xsl`)
+保存并重新初始化会更新模板和构建镜像。升级前请检查 `composer.json` 中的 PHP 约束、Laravel 版本及扩展兼容性，并在测试环境验证后再发布到更高环境。
 
-可以通过 composer.json 启用以下第三方扩展（括号中给出的内部标识符名称）：
+## 相关文档
 
-- [APCu](http://pecl.php.net/package/apcu) (`apcu`; provides an apc extension for compatibility with legacy software)
-- [Blackfire](http://blackfire.io/) (`blackfire`)
-- [Cassandra](https://github.com/datastax/php-driver) (`cassandra`)
-- [ev](http://php.net/manual/book.ev) (`ev`)
-- [event](http://php.net/manual/book.event) (`event`)
-- [ImageMagick](http://php.net/manual/book.imagick) (`imagick`)
-- [memcached](http://php.net/manual/book.memcached) (`memcached`; built against a version of libmemcached with SASL support)
-- [MongoDB](https://www.php.net/manual/en/book.mongodb.php) (`mongodb`)
-- [New Relic](http://newrelic.com/php) (`newrelic`; will automatically be enabled when the New Relic Add-On is detected during a build)
-- [OAuth](http://php.net/manual/book.oauth) (`oauth`)
-- [Phalcon](https://phalcon.io/) (`phalcon`)
-- [pq](https://mdref.m6w6.name/pq) (`pq`)
-- [rdkafka](https://pecl.php.net/package/rdkafka) (`rdkafka`)
-- [PHPRedis](http://pecl.php.net/package/redis) (`redis`)
-
-#### PHP 7.1
-
-在 KDO 上自动启用以下内置扩展(此列表不包括默认情况下 PHP 启用的扩展，例如 [DOM](http://php.net/manual/book.dom)，[JSON](http://php.net/manual/book.json)，[PCRE](http://php.net/manual/book.pcre) 或 [PDO](http://php.net/manual/book.pdo)):
-
-- [Bzip2](http://php.net/manual/book.bzip2)
-- [cURL](http://php.net/manual/book.curl)
-- [FPM](http://php.net/manual/book.fpm)
-- [MySQL (PDO)](http://php.net/manual/ref.pdo-mysql) (uses [mysqlnd](http://php.net/manual/book.mysqlnd))
-- [MySQLi](http://php.net/manual/book.mysqli) (uses [mysqlnd](http://php.net/manual/book.mysqlnd))
-- [OPcache](http://php.net/manual/book.opcache)
-- [OpenSSL](http://php.net/manual/book.openssl)
-- [PostgreSQL](http://php.net/manual/book.pgsql)
-- [PostgreSQL (PDO)](http://php.net/manual/en/ref.pdo-pgsql.php)
-- [Readline](http://php.net/manual/book.readline)
-- [Sockets](http://php.net/manual/book.sockets)
-- [Zip](http://php.net/manual/book.zip)
-- [Zlib](http://php.net/manual/book.zlib)
-
-以下内置扩展已经构建为“共享”，可以通过 composer.json（括号中给出的内部标识符名称）启用：
-
-- [BCMath](http://php.net/manual/book.bc) (`bcmath`)
-- [Calendar](http://php.net/manual/book.calendar) (`calendar`)
-- [Exif](http://php.net/manual/book.exif) (`exif`)
-- [FTP](http://php.net/manual/book.ftp) (`ftp`)
-- [GD](http://php.net/manual/book.image) (`gd`; with PNG, JPEG and FreeType support)
-- [GMP](http://php.net/manual/book.gmp) (`gmp`)
-- [gettext](http://php.net/manual/book.gettext) (`gettext`)
-- [IMAP](http://php.net/manual/book.imap) (`imap`; with SASL and Kerberos support)
-- [intl](http://php.net/manual/book.intl) (`intl`)
-- [LDAP](http://php.net/manual/book.ldap) (`ldap`; with SASL support)
-- [mbstring](http://php.net/manual/book.mbstring) (`mbstring`)
-- [mcrypt](http://php.net/manual/book.mcrypt) (`mcrypt`)
-- [PCNTL](http://php.net/manual/book.pcntl) (`pcntl`)
-- [Shmop](http://php.net/manual/book.shmop) (`shmop`)
-- [SOAP](http://php.net/manual/book.soap) (`soap`)
-- [SQLite3](http://php.net/manual/book.sqlite3) (`sqlite3`)
-- [SQLite (PDO)](http://php.net/manual/en/ref.pdo-sqlite) (`pdo_sqlite`)
-- [XMLRPC](http://php.net/manual/book.xmlrpc) (`xmlrpc`)
-- [XSL](http://php.net/manual/book.xsl) (`xsl`)
-
-可以通过 composer.json 启用以下第三方扩展（括号中给出的内部标识符名称）：
-
-- [APCu](http://pecl.php.net/package/apcu) (`apcu`; provides an apc extension for compatibility with legacy software)
-- [Blackfire](http://blackfire.io/) (`blackfire`)
-- [Cassandra](https://github.com/datastax/php-driver) (`cassandra`)
-- [ev](http://php.net/manual/book.ev) (`ev`)
-- [event](http://php.net/manual/book.event) (`event`)
-- [ImageMagick](http://php.net/manual/book.imagick) (`imagick`)
-- [memcached](http://php.net/manual/book.memcached) (`memcached`; built against a version of libmemcached with SASL support)
-- [MongoDB](https://www.php.net/manual/en/book.mongodb.php) (`mongodb`)
-- [New Relic](http://newrelic.com/php) (`newrelic`; will automatically be enabled when the New Relic Add-On is detected during a build)
-- [OAuth](http://php.net/manual/book.oauth) (`oauth`)
-- [Phalcon](https://phalcon.io/) (`phalcon`)
-- [pq](https://mdref.m6w6.name/pq) (`pq`)
-- [rdkafka](https://pecl.php.net/package/rdkafka) (`rdkafka`)
-- [PHPRedis](http://pecl.php.net/package/redis) (`redis`)
-
-## 构建与部署流程
-
-```mermaid
-flowchart TD
-    A[提交 PHP 源码] --> B{根目录特征文件}
-    B -->|index.php| C[识别为 PHP 项目]
-    B -->|composer.json| C
-    C --> D[选择 PHP 版本与应用模板]
-    D --> E[准备 composer.json 与 composer.lock]
-    E --> F[运行 pre-install-cmd]
-    F --> G[执行 composer install]
-    G --> H[运行 post-install-cmd]
-    H --> I[启用内置或共享扩展]
-    I --> J[构建 PHP-FPM 运行镜像]
-    J --> K[推送镜像到仓库]
-    K --> L[生成 Deployment 与 Service]
-    L --> M[部署到环境并创建路由]
-    M --> N[访问应用验证]
-```
-
-## 部署示例
-
-进入到项目下，新建应用选择基于源码示例进行构建，选中 PHP Demo 并默认全部下一步即可。
-
-创建、构建、查看工作负载和创建路由的通用步骤见 [创建并运行语言应用](/docs/developer/applications/languages/create-application/)。
+- [语言与开发模板](/docs/developer/applications/languages/)
+- [创建并运行语言应用](/docs/developer/applications/languages/create-application/)
+- [Git 应用](/docs/developer/applications/git/)
+- [构建](/docs/developer/applications/image-builds/)
+- [部署镜像](/docs/developer/applications/manual-image/)
+- [配置映射](/docs/developer/configuration/configmaps/)
+- [保密字典](/docs/developer/configuration/secrets/)

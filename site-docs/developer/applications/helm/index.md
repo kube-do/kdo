@@ -1,287 +1,177 @@
 ---
 title: "Helm 应用"
-description: "Helm 应用 是基于 Helm Chart 部署 Kubernetes 应用的方式。Helm 是 Kubernetes 的包管理器，类似于 Ubuntu 的 apt 或 CentOS 的 yum。通过 Helm，你可以一键部署复杂的应用栈（如数据库、消息队列、监控套件），无需手动编写和管理大量 YAML。"
+description: "在 KDO 的 Helm 发布页面浏览 Chart 目录，安装、升级、回滚和卸载 Helm 发布。"
 sidebar_position: 4
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-## 介绍
+## 入口与页面说明
 
-**Helm 应用** 是基于 Helm Chart 部署 Kubernetes 应用的方式。Helm 是 Kubernetes 的包管理器，类似于 Ubuntu 的 apt 或 CentOS 的 yum。通过 Helm，你可以一键部署复杂的应用栈（如数据库、消息队列、监控套件），无需手动编写和管理大量 YAML。
+Helm 应用位于 **应用管理 → Helm应用**，页面标题为 **Helm 发布**（路由 `/helm/ns/:ns`）。
 
-![helm-chart.png](imgs/helm-chart.webp)
+如果当前命名空间还没有 Helm 发布，页面会显示 **浏览目录以发现可用的 Helm Chart**。可以：
 
-### 为什么使用 Helm？
+- 在 **Helm 应用** 页面点击空态按钮浏览 Chart 目录；
+- 或在左侧 **应用管理 → +添加** 中选择 **Helm Chart**；
+- 选择 Chart 后，按向导填写版本、命名空间和 values，然后安装。
 
-- ✅ **模板化**：Chart 提供参数化模板，一次定义，多次部署
-- ✅ **版本管理**：支持应用版本锁定、升级、回滚
-- ✅ **依赖管理**：Chart 可以声明依赖其他 Chart，自动安装
-- ✅ **社区生态**：Helm Hub 有数千个官方和社区维护的 Chart
-- ✅ **可重复**：不同环境使用相同 Chart，仅参数不同
+Helm 应用与 [Git 应用](/docs/developer/applications/git/) 不同：Git 应用以 Git 仓库和分支环境为单位管理构建与发布，Helm 应用以 Chart 和 Release 为单位管理一组 Kubernetes 资源。
+
+![Helm 发布页面](imgs/helm-releases.webp)
+
+*图：应用管理 → Helm应用 的 Helm 发布页面。*
+
+## 为什么使用 Helm
+
+Helm 是 Kubernetes 的包管理器。一个 Chart 可以把 Deployment、Service、ConfigMap、Secret、持久性卷声明等资源模板化，并通过 values 参数化配置。
+
+- **模板化**：一次定义 Chart，可在多个环境重复安装；
+- **版本管理**：Chart 版本和 Release 历史可追踪，支持升级与回滚；
+- **依赖管理**：Chart 可声明并安装依赖 Chart；
+- **参数化**：不同环境使用相同 Chart，只替换 values 中的镜像、副本、域名和资源配额；
+- **生态成熟**：社区已有大量数据库、消息队列、监控和中间件 Chart。
+
+## 核心概念
+
+| 概念 | 说明 |
+|---|---|
+| **Chart** | 一组模板化的 Kubernetes 资源定义及其默认 values，是 Helm 的分发单元。 |
+| **Repository** | 存放 Chart 的仓库。控制台的 Chart 目录来自平台已配置的仓库。 |
+| **Release** | Chart 在某个命名空间中的一次安装实例，每个 Release 有独立名称和版本历史。 |
+| **Values** | 覆盖 Chart 默认参数的配置，例如镜像地址、副本数、存储大小、账号 Secret 和资源限制。 |
 
 ## 安装流程
 
 ```mermaid
 flowchart TD
-    A[进入应用管理并选择 Helm 应用] --> B[点击新建并搜索 Chart]
-    B --> C[查看 Chart 名称 版本与描述]
-    C --> D[进入安装向导]
-    D --> E[填写 Release 名称与目标命名空间]
-    E --> F[选择 Chart 版本]
-    F --> G{参数配置方式}
-    G -->|图形化表单| H[编辑全局与主组件参数]
-    G -->|YAML 模式| I[直接编辑 values.yaml]
-    H --> J[预览最终 Kubernetes 资源]
-    I --> J
-    J --> K[调用 helm install 创建 Release]
-    K --> L[生成工作负载 Service 与 PVC]
-    L --> M[在列表执行升级 回滚或删除]
+    A[应用管理 → Helm应用] --> B{是否有可用 Chart}
+    B -->|空态| C[浏览 Chart 目录]
+    A --> D[+添加 → Helm Chart]
+    C --> E[选择 Chart 与版本]
+    D --> E
+    E --> F[确认命名空间 / 环境]
+    F --> G[填写 values 与参数]
+    G --> H[安装并等待发布就绪]
+    H --> I[查看 Release 详情与工作负载]
+    I --> J[升级 / 回滚 / 卸载]
 ```
 
----
+### 安装 Chart
 
-## 核心概念
+1. 选择正确的项目、环境和集群（页面顶部的项目、环境上下文决定要部署到的命名空间）。
+2. 进入 **应用管理 → Helm应用**，打开 Chart 目录；或使用 **+添加 → Helm Chart**。
+3. 选择 Chart，并查看可用的 Chart 版本和说明。
+4. 填写发布名称和必要的 values。至少检查以下参数：
+   - 镜像仓库、镜像标签和拉取策略；
+   - Service 类型、端口和路由/Ingress 主机名；
+   - 持久化存储是否开启，StorageClass 和容量是否符合集群配置；
+   - 账号密码、Token 等敏感参数是否通过已有 Secret 引用；
+   - CPU、内存的 requests 和 limits 是否适合当前环境。
+5. 确认安装并等待 Release 状态变为就绪。安装后可到对应命名空间的工作负载、服务、路由和配置页面检查生成的资源。
 
-### Chart
+小规模测试环境可以先减少副本和资源配额；正式环境应至少配置合理的资源限制、健康检查和持久化存储。
 
-Chart 是 Helm 的应用打包格式，是一个文件目录：
+### 管理 Helm 发布
 
-```
-my-chart/
-  Chart.yaml          # Chart 元数据（名称、版本、描述）
-  values.yaml         # 默认配置值
-  charts/             # 依赖的子 Chart（如果有）
-  templates/          # 模板文件（Deployment、Service 等 Kubernetes 对象）
-```
+在 **Helm 发布** 列表中点击一个 Release，可以查看其基本信息、Chart 版本、部署状态、资源清单和 values。常用操作包括：
 
-### Repository
+- **升级**：选择新的 Chart 版本或修改 values 后升级 Release；
+- **回滚**：在发布历史中选择之前的 Revision 回滚；
+- **卸载**：删除该 Release 及其由 Helm 管理的工作负载和关联资源；
+- **查看资源**：跳转到 Deployment、Pod、Service、Secret 等 Kubernetes 资源。
 
-Chart 仓库是存储和分发 Chart 的地方。KDO 默认集成：
+升级或卸载前应确认当前命名空间中的资源是否由该 Release 独占管理，避免影响其他应用或共享数据库。
 
-- **kdo**（内部自定义 Chart）
+## values 配置说明
 
-### Release
+### 常见参数
 
-Release 是 Chart 的一次部署实例。同一个 Chart 可以安装多次，每次都是一个独立的 Release，拥有独立的 Release 名称和配置。
-
----
-
-## 快速开始
-
-### 1. 浏览和搜索 Chart
-
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" poster="/media/docs/developer/applications/helm/imgs/createHelm-poster.webp" aria-label="createHelm.gif"><source src="/media/docs/developer/applications/helm/imgs/createHelm.mp4" type="video/mp4" /></video>
-
-进入 **应用管理 → Helm 应用**：
-
-1. 点击 **新建**
-2. 在搜索框输入关键词（如 `mysql`、`redis`、`nginx`）
-3. 查看 Chart 列表：
-   - **名称**：Chart 包名
-   - **版本**：可用版本号
-   - **描述**：功能简介
-   - **AppVersion**：应用实际版本（如 MySQL 8.0）
-
-4. 点击目标 Chart → 进入 **安装向导**
-
-### 2. 安装 Helm 应用
-
-**安装向导步骤：**
-
-**Step 1: 基础信息**
-
-| 字段 | 说明 | 建议 |
-|------|------|------|
-| **Release 名称** | 安装后实例的名称 | `mysql-prod` |
-| **目标命名空间** | 部署到哪个 K8s 命名空间 | 选择已存在的命名空间 |
-| **Chart 版本** | 选择稳定版本（避免 latest） | 如 `8.8.0` |
-
-**Step 2: 参数配置（关键）**
-
-KDO 提供图形化表单编辑 `values.yaml`：
-
-- **全局参数（Global）**：影响所有子 Chart 的值
-- **主组件参数**：主应用的配置（如数据库 root 密码、副本数）
-- **子组件参数**（如果有）：依赖的子 Chart 配置
-- 支持切换到 **YAML** 模式查看/编辑 Chart 的原始 `values.yaml`，便于参考完整参数与注释
-
-:::note
-
-切换 Chart 版本时会保留用户已覆盖的参数值与 `values.yaml` 中的注释；只有未被覆盖的字段才会跟随新版本默认值。
-
-:::
-
-**常用参数示例（MySQL Chart）：**
+不同 Chart 的 values 字段不同，安装前应优先查看 Chart 自带的 `values.yaml` 说明。常见配置包括：
 
 ```yaml
-global:
-  storageClass: "nfs-client"  # 存储类
-  images:
-    tag: "8.0"  # 镜像标签
-
-auth:
-  rootPassword: "ChangeMe123!"  # root 密码（必填）
-  database: "mydb"  # 初始数据库
-
-primary:
-  persistence:
-    size: 10Gi  # 数据卷大小
-  resources:
-    requests:
-      memory: "512Mi"
-      cpu: "500m"
-
-replicaCount: 1  # 副本数（主从复制可设为 >1）
+image:
+  repository: registry.example.com/team/app
+  tag: "1.2.0"
+  pullPolicy: IfNotPresent
+replicaCount: 2
+service:
+  type: ClusterIP
+  port: 8080
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
 ```
 
-**Step 3: 审查与安装**
+以上只是常见结构示例，实际字段名称以所选 Chart 为准。
 
-- 点击 **预览 YAML** 查看最终生成的 Kubernetes 资源
-- 确认无误 → **添加**
+### 敏感信息
 
-KDO 后台调用 `helm install`（或 `helm upgrade` 如果 Upgrade 模式）创建资源。
+- 密码、Token、私钥和 kubeconfig 不应直接写在 values 或 Git 仓库中；
+- 优先在 **配置 → 保密字典** 中创建 Secret，再在 values 中引用 Secret 名称或已有 Secret；
+- 如果 Chart 会自行创建 Secret，请确认 values 中的默认密码已被覆盖，并在安装后检查 Secret 的权限和内容。
 
-### 3. 管理 Helm 应用
+## 多环境部署
 
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" poster="/media/docs/developer/applications/helm/imgs/manageHelm-poster.webp" aria-label="manageHelm.gif"><source src="/media/docs/developer/applications/helm/imgs/manageHelm.mp4" type="video/mp4" /></video>
+Helm 应用按命名空间安装，因此可以在同一个项目的不同环境中分别安装同一个 Chart：
 
-安装完成后，在 **Helm 应用** 列表找到你的 Release：
+- 在 **开发环境（dev）** 使用较小的副本数、测试数据库和调试配置；
+- 在 **测试环境（test）** 使用更接近生产的参数进行验证；
+- 在 **生产环境（prod）** 使用正式域名、持久化存储、备份和高可用副本。
 
-**操作菜单：**
-
-- **详情**：查看 Release 信息、Notes、资源清单
-- **升级**：修改参数后点击升级，更新应用
-- **回滚**：恢复到历史版本的配置
-- **删除**：卸载应用（可选择保留 PVC）
-
----
-
-## 详细说明
-
-### 值文件 (values.yaml)
-
-Helm Chart 通过 `values.yaml` 提供默认配置。KDO 的图形界面本质上是对这个文件的编辑。理解值文件结构有助于高级用户直接编辑 YAML。
-
-**值优先级（从低到高）：**
-
-1. Chart 自带的 `values.yaml`（默认）
-2. 用户通过 UI 提交的值
-3. 升级时传入的 `--set` 参数
-4. `--values` 指定的自定义 YAML 文件
-
-KDO 当前主要使用第 2 层（UI 配置）。
-
-### 依赖管理
-
-某些 Chart 声明了 `dependencies`（如 `bitnami/wordpress` 依赖 `bitnami/mysql`）。安装时：
-
-- Helm 自动下载并安装依赖 Chart
-- KDO UI 会显示所有子 Chart 的配置项
-
-注意：依赖 Chart 的升级/回滚会随着主 Chart 一起操作。
-
----
+每个环境应使用不同的 Release 名称或不同的命名空间，values 文件分别维护，避免开发环境操作影响到生产环境。Developer 角色通常只能操作 `dev`；`test` 由质量测试角色操作；生产环境通常需要运维或项目管理员权限。
 
 ## 最佳实践
 
-### 选择 Chart
-
-- 📦 **官方优先**：优先选择 bitnami、stable 等官方维护的 Chart
-- 📦 **检查活跃度**：查看 Chart 的 last update、download count、issue 数量
-- 📦 **版本匹配**：Chart 版本与应用版本对应（如 `mysql-8.8.0` 对应 MySQL 8.0）
-- 📦 **阅读 README**：Chart 的 README 包含重要配置说明和已知问题
-
-### 参数配置
-
-- 🔧 **强制修改密码**：`rootPassword`、`postgresPassword` 等必须修改
-- 🔧 **资源限制**：设置 `resources.requests/limits` 避免资源争抢
-- 🔧 **存储类**：根据环境选择 `nfs-client`（dev）或 `managed-csi`（prod）
-- 🔧 **副本数**：生产环境至少 2（高可用），注意某些 Chart 主从架构特殊
-
-### 版本管理
-
-- 🔄 **固定版本**：生产环境锁定 Chart 版本，避免自动升级
-- 🔄 **先测试再生产**：在 dev/test 环境验证后再应用到 prod
-- 🔄 **升级前备份**：重要数据（如数据库）提前备份
-- 🔄 **回滚准备**：`helm rollback` 可快速回退
-
-### 安全
-
-- 🔒 **私有仓库**：公司内部 Chart 使用私有 Helm Repository
-- 🔒 **镜像拉取**：私有镜像配置 `imagePullSecrets`
-- 🔒 **NetworkPolicy**：限制 Pod 间不必要的网络访问
-- 🔒 **RBAC**：限制非管理员用户安装 Helm 应用
-
----
+- 先在小环境安装验证，再升级到重要环境；
+- 锁定 Chart 版本和镜像 tag，不要在生产环境长期使用 `latest`；
+- 对数据库、消息队列等有状态 Chart 明确配置持久化存储和备份策略；
+- 修改 values 前先查看 Release 当前 values 和升级说明，确认变更范围；
+- 安装后检查 Pod、Service、Ingress 和持久性卷声明是否正常；
+- 删除 Release 前确认不会误删共享资源或数据卷。
 
 ## 常见问题
 
-### Q: Helm 应用安装失败？
+### Q: 为什么没有看到可用的 Chart？
 
-可以先查看 **流水线运行** 或 **事件** 页面获取详细错误，也可以使用命令行：
-   ```bash
-   helm list -n <namespace>
-   helm status <release-name> -n <namespace>  # 查看失败原因
-   kubectl get pods -n <namespace> --watch   # 观察 Pod 状态
-   kubectl describe pod <pod-name> -n <namespace>  # 查看事件
-   ```
+Chart 目录来自平台配置的 Helm 仓库。可能是仓库尚未配置、网络不可达或同步失败，请查看页面提示并联系平台管理员确认 Chart 仓库配置。
 
-常见原因：
-- 参数错误（如密码太短、存储类不存在）
-- 资源配额不足（ResourceQuota 限制）
-- 节点选择器/污点不匹配
-- 镜像拉取失败（网络或 secret）
+### Q: Helm 安装一直处于 pending 或失败怎么办？
+
+检查 Release 事件和对应 Pod 状态，常见原因包括：
+
+- 镜像地址错误或镜像仓库凭据缺失；
+- StorageClass 不存在或容量不足，导致持久性卷声明一直 Pending；
+- Service 端口或 Ingress 主机名冲突；
+- values 中的字段与 Chart 版本不匹配；
+- 当前命名空间资源配额或成员权限不足。
 
 ### Q: 如何升级 Helm 应用？
 
-1. 进入 Helm 应用详情
-2. 点击 **升级**
-3. 修改需要变更的参数（如镜像版本、副本数）
-4. 预览 YAML → **添加**
-5. 等待升级完成
-
-**升级策略：**
-- 默认是 RollingUpdate（Deployment 控制）
-- 可以通过 `strategy.*` 参数调整 `maxUnavailable`、`maxSurge`
+在 Release 详情中选择升级，修改 Chart 版本或 values 后提交。升级失败时可以查看失败事件，必要时回滚到上一个成功的 Revision。升级前建议先确认备份和回滚方案。
 
 ### Q: 升级失败如何回滚？
 
-1. Helm 应用详情 → **历史版本**
-2. 选择上一个稳定版本 → **回滚**
-3. 或命令行：
-   ```bash
-   helm history my-release -n <namespace>  # 查看版本号
-   helm rollback my-release 1 -n <namespace>
-   ```
+在 Release 的发布历史中选择之前成功的 Revision 执行回滚。回滚会恢复该 Release 之前的模板和 values，但不会自动恢复外部数据库中的数据；涉及数据迁移的升级需要提前备份。
 
-### Q: 如何获取 Helm Chart 的完整参数列表？
+### Q: Helm 应用和 Git 应用如何选择？
 
-- 下载 Chart 查看 `values.yaml`：
-  ```bash
-  helm pull bitnami/mysql --untar
-  cat mysql/values.yaml
-  ```
-- 或访问 Helm Repository 的 Chart 页面（如果提供）
-- KDO UI 通常只展示常用参数，完整参数需查看 Chart 文档
+- 以自有代码仓库为主、需要自动构建和多环境交付：选择 **Git 应用**；
+- 部署现成 Chart、中间件、监控套件或多个 Kubernetes 对象组合：选择 **Helm 应用**；
+- 只有镜像、无需源码构建：选择 [部署镜像](/docs/developer/applications/manual-image/)。
 
-### Q: Helm 应用和标准应用（Pipelines as Code）如何选择？
+## 相关文档
 
-| 场景 | 推荐方式 |
-|------|---------|
-| 快速部署中间件（MySQL、Redis、Kafka） | Helm 应用 ✅ |
-| 自定义业务应用，需要完整 CI/CD | 标准应用 ✅ |
-| 需要高度自定义流水线（测试、安全扫描） | 标准应用 ✅ |
-| 简单临时服务 | 手动镜像 或 Helm |
-
----
-
-## 相关链接
-
-- [Helm 官方文档](https://helm.sh/docs/)
-- [Bitnami Helm Charts](https://github.com/bitnami/charts)
-- [KDO 应用管理概览](/docs/developer/applications/)
-- [Helm 应用 vs 标准应用对比](/docs/developer/applications/)
+- [应用管理概览](/docs/developer/applications/)
+- [Git 应用](/docs/developer/applications/git/)
+- [部署镜像](/docs/developer/applications/manual-image/)
+- [配置映射](/docs/developer/configuration/configmaps/)
+- [保密字典](/docs/developer/configuration/secrets/)
+- [持久性卷声明](/docs/developer/network-storage/pvc/)

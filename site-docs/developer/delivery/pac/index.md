@@ -5,15 +5,13 @@ sidebar_position: 2
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 ## 介绍
 
 Pipelines as Code 是 Tekton Pipelines 的一个子系统，允许集群管理员和具有相应权限的用户将流水线模板定义为源代码 Git 仓库的一部分。当配置的 Git 仓库发生源代码推送（push）或拉取请求（pull request / merge request）时，Pipelines as Code 会自动运行流水线并将执行状态报告回 Git 提供商平台。
-
-![Pipelines as Code 配置面板](imgs/repository-pac-panel.svg)
 
 *图：Repository 自定义资源、事件匹配注解与最近 PipelineRun 状态的关系。*
 

@@ -1,15 +1,15 @@
 ---
 title: "Git 仓库托管服务集成"
-description: "安装 Pipelines as Code 后，集群管理员需要配置一个 Git 仓库托管服务提供商。"
+description: "安装 Pipelines as Code 后，集群管理员需要配置 Git 仓库托管服务提供商。本页及子页是管理员配置指南，普通开发者无需操作这些步骤。"
 sidebar_position: 2
 doc_type: how-to
 audience: [admin]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-安装 Pipelines as Code 后，集群管理员需要配置一个 Git 仓库托管服务提供商。
+安装 Pipelines as Code 后，集群管理员需要配置 Git 仓库托管服务提供商。本页及子页是管理员配置指南，普通开发者无需操作这些步骤。
 
 **支持的平台**：
 
@@ -21,6 +21,7 @@ status: stable
 | Bitbucket Cloud | 可选 | 通过 Webhook 集成 |
 | Bitbucket Data Center | 可选 | 通过 Webhook 集成 |
 | 阿里云 Codeup | 可选 | 通过控制台代理创建 Webhook，支持公有云 |
+| Gitee / Gitea | 可选 | 通过标准 Git Webhook 和访问令牌接入，控制台支持识别对应仓库地址 |
 
 ## 集成方式
 
@@ -32,6 +33,7 @@ status: stable
 | GitLab | [GitLab 集成](/docs/developer/delivery/pac/git-integration/gitlab/) |
 | Bitbucket | [Bitbucket 集成](/docs/developer/delivery/pac/git-integration/bitbucket/) |
 | 阿里云 Codeup | [Codeup 集成](/docs/developer/delivery/pac/git-integration/codeup/) |
+| Gitee / Gitea | 按仓库地址和 Webhook 配置接入，使用访问令牌 Secret |
 
 ## 配置自定义证书
 

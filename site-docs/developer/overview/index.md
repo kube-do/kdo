@@ -1,88 +1,87 @@
 ---
 title: "开发者主页"
-description: "在 项目概览 页面，可以对当前项目有个整体认识，包括基本信息、应用与环境、资源使用、监控信息、成员权限、事件与通知等，并支持跨集群查看。更多信息，访问项目管理"
+description: "KDO 开发者主页聚合应用项目、环境概览、全局搜索和我的通知，并提供顶栏快捷工具与用户菜单。"
 sidebar_position: 1
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 ## 页面导航
 
+开发者控制台左侧导航按任务分为主页、应用管理、工作负载、配置、网络存储和观察。顶部工具栏提供服务入口、集群切换、搜索、快速创建、通知、命令行、云开发环境、AI 助手和用户菜单。
+
+![KDO 开发者控制台](imgs/console-overview.webp)
+
+*图：开发者控制台的项目页与左侧导航。*
+
 ```mermaid
 flowchart TD
-    A[开发者主页] --> B[项目概览]
-    A --> C[环境概览]
-    A --> D[资源搜索]
-    A --> E[顶栏快捷入口]
-    B --> F[基本信息 应用与环境 资源使用 成员权限]
-    C --> G[当前环境的资源 监控与事件]
-    D --> H[跨集群按名称 IP 标签或状态检索]
-    H --> I[快捷搜索面板]
-    H --> J[完整搜索结果页]
-    E --> K[多集群切换 应用启动器 快速创建]
-    E --> L[CloudShell 与 Open in Che]
-    E --> M[帮助与用户菜单]
-    F --> N[跳转到项目或环境详情]
-    G --> N
+    A[开发者控制台] --> B[主页]
+    A --> C[应用管理]
+    A --> D[工作负载]
+    A --> E[配置]
+    A --> F[网络存储]
+    A --> G[观察]
+    A --> H[顶栏工具]
+    B --> B1[应用项目]
+    B --> B2[环境概览]
+    B --> B3[搜索]
+    B --> B4[我的通知]
+    C --> C1[概述]
+    C --> C2[Git应用、流水线、构建、Helm应用]
+    C --> C3[+添加]
+    H --> H1[集群切换 搜索资源 通知抽屉 快速创建]
+    H --> H2[命令行工具 访问云开发环境 云原生AI助手]
+    H --> H3[帮助菜单 用户菜单]
 ```
 
-## 项目概览
-
-:::note
-
-在**项目概览**页面，可以对当前项目有个整体认识，包括基本信息、应用与环境、资源使用、监控信息、成员权限、事件与通知等，并支持跨集群查看。[更多信息，访问项目管理](/docs/developer/projects/)
-
-:::
-
-
-## 环境概览
-
-:::note
-
-在**环境概览**页面，可以对当前项目的当前环境有个整体认识，包括基本信息、资源使用、监控信息、[事件](/docs/observability/events)等，点击对应链接可以直接访问对应的资源。
-
-:::
-
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" aria-label="环境概览" poster="/media/docs/developer/overview/imgs/env-poster.webp"><source src="/media/docs/developer/overview/imgs/env.mp4" type="video/mp4" /></video>
-
-
-## 资源搜索
-
-:::note
-
-控制台提供**多集群全局资源搜索**：点击顶栏搜索框或按 `Ctrl/Cmd + K`，可以按资源的`名字`、`IP 地址/CIDR`、`命名空间`、`标签`、`应用`或`状态`跨集群搜索容器组、服务、工作负载、路由、节点、命名空间等资源，支持模糊匹配与负向条件。按 `Enter` 打开结果，或点击 **View all results** 进入完整结果页。
-
-:::
-
-:::warning
-
-由于KDO平台是基于[Kubernetes RBAC的权限模型](/docs/admin/access-control/rbac/)，有些资源虽然可以搜索到，但是却没有权限可以访问，不用担心有安全问题。
-
-:::
-
-[全局资源搜索详细说明](/docs/developer/overview/global-search/)
-
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" aria-label="全局资源搜索" poster="/media/docs/developer/overview/imgs/search-poster.webp"><source src="/media/docs/developer/overview/imgs/search.mp4" type="video/mp4" /></video>
-
-
-## 顶栏快捷入口
-
-:::note
-
-控制台右上角工具栏提供了常用的全局快捷入口：
-
-:::
+## 主页入口
 
 | 入口 | 说明 |
 |------|------|
-| 全局搜索 | 跨集群搜索资源，支持 `Ctrl/Cmd + K` |
-| 多集群切换 | 在多集群环境下切换当前操作的集群，切换后保持当前页面 |
-| 应用启动器 | 打开已配置的外部应用/链接 |
-| 快速创建 | 快速创建常用资源 |
-| 访问云开发环境 (Open in Che) | 已配置 Eclipse Che 时显示，点击可在 Che 中打开云开发环境 |
-| CloudShell | 打开云端命令行终端，[更多信息](/docs/developer/dev-environments/terminal/) |
-| 帮助菜单 | 文档、关于、反馈等 |
-| 用户菜单 | 通知设置、复制登录命令、下载 kubeconfig、退出登录等 |
+| **应用项目** | 打开项目列表，选择已有项目进入项目页；是否显示创建入口取决于集群权限 |
+| **环境概览** | 以当前命名空间为中心查看环境详情、工作负载、YAML、项目访问和事件 |
+| **搜索** | 打开当前命名空间的搜索页，支持最近搜索和资源结果跳转 |
+| **我的通知** | 查看发送给当前用户的个人通知；项目通知规则与投递记录在项目页的“通知”标签中 |
+
+## 顶栏快捷入口
+
+| 入口 | 说明 |
+|------|------|
+| **集群切换** | 切换当前操作的集群；切换后保持当前页面并尽可能加载对应资源 |
+| **搜索资源** | 点击顶栏搜索框或按 `Ctrl/Cmd + K` 打开全局资源搜索，支持跨集群范围；详见[全局资源搜索](/docs/developer/overview/global-search/) |
+| **通知抽屉** | 打开当前用户的通知抽屉，快速查看新通知 |
+| **快速创建** | 选择 **导入 YAML**、**从 Git 导入** 或 **容器镜像** 等快捷创建入口 |
+| **命令行工具** | 打开 **Kubernetes 命令行终端** 抽屉，在浏览器内使用 CloudShell；详见[命令行模式](/docs/developer/dev-environments/terminal/) |
+| **访问云开发环境** | 在已集成 Eclipse Che 时显示，跳转到 Che 打开云开发环境；详见[云开发环境](/docs/developer/dev-environments/che/) |
+| **云原生AI助手** | 打开 AI 对话窗口，可结合集群资源上下文回答问题；详见[云原生AI助手](/docs/developer/ai-assistant/) |
+| **帮助菜单** | 打开 **文档**、**学习门户**、**关于** 等帮助入口 |
+| **用户菜单** | 复制登录命令、进入特权模式、下载 kubeconfig、模拟用户（如具备权限）、用户首选项、登出 |
+
+:::note
+
+界面中不提供“应用启动器”和“通知设置”入口。个人通知请使用顶栏通知抽屉或 **主页 → 我的通知**；用户界面偏好请从用户菜单进入 **用户首选项**。
+
+:::
+
+## 项目页与标签
+
+进入 **应用项目** 并选择项目后，项目页提供以下标签：
+
+| 标签 | 内容 |
+|------|------|
+| 概述 | 项目基本信息、应用与环境、资源使用、监控、最近活动等摘要 |
+| 应用管理 | 项目内的 Git 应用及其环境、最近构建和仓库接入 |
+| 环境 | 项目环境卡片和部署矩阵，可进入环境详情 |
+| 资源 | 项目各环境的资源用量、配额、存储等 |
+| 网络 | 项目相关的服务、路由和网络策略 |
+| 权限 | 项目角色、成员和按环境划分的操作权限 |
+| 监控 | 项目环境的监控指标与告警 |
+| 活动 | 最近构建、部署与 Kubernetes 事件 |
+| 通知 | 项目通知规则、投递记录与通知健康度 |
+| 设置 | 项目级设置；通常需要项目管理员权限 |
+
+项目权限与角色说明见[项目管理](/docs/developer/projects/)；环境详情见[环境概览](/docs/developer/overview/environments/)。

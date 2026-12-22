@@ -5,7 +5,7 @@ sidebar_position: 43
 doc_type: reference
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -28,7 +28,7 @@ status: stable
 kubectl get pods -n pipelines-as-code
 
 # 查看日志
-kubectl logs pipelines-as-code-controller-<pod_id> -n tekton-pipelines
+kubectl logs pipelines-as-code-controller-<pod_id> -n pipelines-as-code
 ```
 
 ## GitHub Token 作用域故障

@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: how-to
 audience: [developer]
 owner: docs-ops
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -79,7 +79,7 @@ mvn -B clean verify sonar:sonar \
 
 ## 在流水线中增加扫描步骤
 
-在 **分支流水线 → 流水线编辑** 中，为 Maven 构建 Task 增加一个 step，或新增一个依赖构建产物的扫描 Task。示例：
+在应用详情的 **分支环境** 中打开流水线编辑，为 Maven 构建 Task 增加一个 step，或新增一个依赖构建产物的扫描 Task。示例：
 
 ```yaml
 steps:

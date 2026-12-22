@@ -5,7 +5,7 @@ sidebar_position: 0
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -31,4 +31,4 @@ status: stable
 
 - [Pipelines as Code](/docs/developer/delivery/pac/)：用 Git 事件驱动流水线。
 - [流水线](/docs/developer/delivery/pipelines/)：标准流水线和审批任务。
-- [配置管理](/docs/developer/configuration/)：ConfigMap 和 Secret。
+- [配置](/docs/developer/configuration/)：ConfigMap 和 Secret。

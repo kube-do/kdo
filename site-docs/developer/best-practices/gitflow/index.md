@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: explanation
 audience: [developer]
 owner: docs-ops
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 

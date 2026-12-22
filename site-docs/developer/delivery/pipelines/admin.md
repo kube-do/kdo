@@ -5,7 +5,7 @@ sidebar_position: 5
 doc_type: how-to
 audience: [admin, developer]
 owner: docs-dev
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-22
 status: stable
 ---
 

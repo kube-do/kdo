@@ -5,7 +5,7 @@ sidebar_position: 3
 doc_type: how-to
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -24,7 +24,7 @@ apiVersion: tekton.dev/v1
 kind: PipelineRun
 metadata:
   name: spring-boot-docker-dev-ls-test
-  namespace: cc
+  namespace: kdo
 spec:
   params:
     - name: repo_url
@@ -72,7 +72,7 @@ spec:
       - name: buildah
         params:
           - name: IMAGE
-            value: 'hub-k8s.kube-do.cn/cc-dev/spring-boot-docker:$(params.image_tag)'
+            value: 'registry.example.com/kdo/spring-boot-docker:$(params.image_tag)'
           - name: DOCKERFILE
             value: docker/Dockerfile
         runAfter:
@@ -89,7 +89,7 @@ spec:
         params:
           - name: script
             value: >
-              kubectl set image deployment/$DEPLOYMENT_NAME $APP_NAME=hub-k8s.kube-do.cn/cc-dev/spring-boot-docker:$(params.image_tag) -n $NAMESPACE
+              kubectl set image deployment/$DEPLOYMENT_NAME $APP_NAME=registry.example.com/kdo/spring-boot-docker:$(params.image_tag) -n $NAMESPACE
         runAfter:
           - buildah
         taskRef:
@@ -119,15 +119,12 @@ spec:
 
 ## 编辑嵌入流水线
 
-在分支流水线选择对应的分支，扩展后就能编辑嵌入流水线流水线了。
-
-![选择分支以编辑嵌入流水线](imgs/select-branch.png)
+在应用详情的 **分支环境** 中选择对应分支和环境，展开流水线后即可编辑嵌入流水线。
 
 嵌入流水线的编辑提供了两种主要方式：流水线运行构建器（图形化界面）和YAML视图。
 对于大多数用户而言，通常推荐采用图形化界面来进行编辑，因为它通过直观的操作流程和友好的用户界面大大降低了使用门槛，使得创建和修改流水线变得简便快捷，无需深入了解YAML语法及其复杂性。
 
 在**流水线运行构建器**的页面，主要有三部分： [任务](../#task)、[参数](../#params)、[工作区](../#workspaces)，其中`工作区`和`参数`主要用于传递信息，
 `任务`可以通过图形化拖拽各种`组件模板`实现流水线任务的编辑。
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" poster="/media/docs/developer/delivery/pipelines/imgs/edit-tasks-poster.webp" aria-label="edit-tasks.gif"><source src="/media/docs/developer/delivery/pipelines/imgs/edit-tasks.mp4" type="video/mp4" /></video>
 
 ---

@@ -5,7 +5,7 @@ sidebar_position: 5
 doc_type: explanation
 audience: [admin, developer]
 owner: docs-ops
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -41,13 +41,13 @@ status: stable
 
 ### 开发者入口
 
-开发者可以在项目的 **观察 → 事件** 中查看当前环境的事件。
+开发者可以在左侧 **观察 → 事件** 中查看当前项目环境的事件。
 
 ![开发者事件入口](imgs/dev-events.webp)
 
 ### 资源详情页
 
-容器组、无状态应用、有状态应用、节点、持久卷声明等资源详情页都集成了事件标签，用于查看与该对象关联的事件。
+容器组、无状态应用、有状态应用、节点、持久性卷声明等资源详情页都集成了事件标签，用于查看与该对象关联的事件。
 
 ![容器组事件](imgs/pod-events.webp)
 

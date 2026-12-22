@@ -5,7 +5,7 @@ sidebar_position: 0
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -28,4 +28,4 @@ status: stable
 
 - [流水线](/docs/developer/delivery/pipelines/)：在标准流水线中加入检查任务。
 - [Pipelines as Code](/docs/developer/delivery/pac/)：在仓库内维护流水线定义。
-- [配置管理](/docs/developer/configuration/secrets/)：创建和使用 Secret。
+- [配置](/docs/developer/configuration/secrets/)：创建和使用 Secret。

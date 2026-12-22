@@ -5,7 +5,7 @@ sidebar_position: 11
 doc_type: how-to
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -13,7 +13,6 @@ status: stable
 
 CloudShell 主要面向对 Kubernetes 有深入了解的开发者和运维人员，它通过命令行提供了高效的问题处理能力。
 用户不仅能够快速解决日常问题，还可以通过定制化脚本实现批量操作，从而大幅提升工作效率，让复杂任务变得简单而高效。
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" poster="/media/docs/developer/dev-environments/terminal/img/cloudshell-operation-poster.webp" aria-label="cloudshell-operation.gif"><source src="/media/docs/developer/dev-environments/terminal/img/cloudshell-operation.mp4" type="video/mp4" /></video>
 ## CloudShell命令行界面优势
 KDO CloudShell 是一种基于云的命令行界面（CLI），KDO CloudShell可以为用户提供一系列优势，主要包括：
 1. **无需安装和配置：** 用户不需要在本地计算机上安装Kubernetes CLI工具(`kubectl、oc、helm、istioctl、tkn`等)或其他依赖项。这节省了设置环境的时间，特别是在需要快速访问集群进行管理和故障排查时。
@@ -25,10 +24,11 @@ KDO CloudShell 是一种基于云的命令行界面（CLI），KDO CloudShell可
 总的来说，KDO CloudShell 为开发者和运维人员提供了便捷、高效且安全的方式来管理和操作Kubernetes集群，尤其适合那些希望减少本地环境配置复杂性的用户
 
 ## 访问CloudShell命令行界面
-KDO CloudShell 集成在KDO的管理控制台中，点击KDO页面右上角的这个图标就可以访问
-![打开 CloudShell 命令行](img/open-terminal.png)
-如果是集群管理员，默认会创建`kubernetes-terminal`这个命名空间，其他用户可以选择对应[项目的命名空间](/docs/developer/projects/)
-![创建 CloudShell 终端](img/create-terminal.webp)
+在 KDO 控制台顶栏点击 **命令行工具**，即可打开当前页面的 **Kubernetes 命令行终端** 抽屉；终端中可以选择集群、命名空间并使用多个标签页。如果是集群管理员，默认会创建 `kubernetes-terminal` 命名空间，其他用户可以选择对应[项目的命名空间](/docs/developer/projects/)。
+
+![Kubernetes 命令行终端](img/kubernetes-terminal.webp)
+
+*图：顶栏“命令行工具”打开的 Kubernetes 命令行终端抽屉。*
 
 
 ## 使用AI-Agent
@@ -36,7 +36,6 @@ CloudShell集成了[Hermes Agent](https://github.com/NousResearch/hermes-agent),
 
 ## 打开CloudShell
 首先通过新tab的方式打开CloudShell，主要terminal内容比较多，建议使用`F11浏览器全屏模式`，便于访问。
-![CloudShell 标签页](img/open-terminal-tab.webp)
 
 ## 文件上传与下载
 
@@ -73,7 +72,6 @@ CloudShell（包括独立终端页面 `/terminal` 和页面底部弹出的 Cloud
 
 ### 验证Agent
 现在我们可以打开消息通道(比如企业微信)和Agent进行沟通了。
-![test-agent.png](img/test-agent.webp)
 
 ### 注意事项
 

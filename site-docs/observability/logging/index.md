@@ -5,7 +5,7 @@ sidebar_position: 4
 doc_type: explanation
 audience: [admin, developer]
 owner: docs-ops
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -157,15 +157,15 @@ flowchart TD
 <video class="doc-video" controls muted loop autoplay playsinline preload="metadata" aria-label="查看 Pod 日志" poster="/media/docs/observability/logging/imgs/pod-log-poster.webp"><source src="/media/docs/observability/logging/imgs/pod-log.mp4" type="video/mp4" /></video>
 
 
-### 观测平台访问
+### 观察 → 日志访问
 
 :::note
 
-访问观测平台菜单，有`日志`菜单，这里可以根据容器组(Pod)、命名空间(Namespace)、内容(Content)、容器(Container)查找日志，这里主要适合容器组已经被销毁的应用，在容器组菜单无法查询日志。
+在 KDO 控制台左侧打开 **观察**，切换到 **日志** 页签，可以根据容器组（Pod）、命名空间（Namespace）、内容（Content）、容器（Container）查找日志。该入口适合容器组已经被销毁的应用，在容器组菜单无法查看日志时使用。
 
 :::
 
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" aria-label="在观测平台查看命名空间日志" poster="/media/docs/observability/logging/imgs/namespace-log-poster.webp"><source src="/media/docs/observability/logging/imgs/namespace-log.mp4" type="video/mp4" /></video>
+<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" aria-label="在观察 → 日志中查看命名空间日志" poster="/media/docs/observability/logging/imgs/namespace-log-poster.webp"><source src="/media/docs/observability/logging/imgs/namespace-log.mp4" type="video/mp4" /></video>
 
 ## 常用 LogQL 查询
 
@@ -215,7 +215,7 @@ sum(count_over_time({namespace="dev"}[5m]))
 1. 确认 Pod 处于 `Running` 状态，容器没有反复重启。
 2. 确认应用把日志写到标准输出或标准错误，而不是只写容器内文件。
 3. 检查命名空间、Pod、容器和时间范围是否选对。
-4. 在容器组详情页查看 `日志`，在观测平台查看 `聚合日志`；Pod 已销毁时优先使用观测平台。
+4. 在容器组详情页查看 `日志`，在观察 → 日志中查看 `聚合日志`；Pod 已销毁时优先使用观察 → 日志。
 5. 如果所有应用都没有日志，检查 Vector/Promtail 采集组件和 Loki 是否正常。
 
 ### 日志延迟

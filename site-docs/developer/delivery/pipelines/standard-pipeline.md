@@ -5,7 +5,7 @@ sidebar_position: 2
 doc_type: how-to
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -24,7 +24,7 @@ apiVersion: tekton.dev/v1
 kind: Pipeline
 metadata:
   name: pipeline-git-clone-build-push-deploy
-  namespace: cc-dev
+  namespace: kdo-dev
 spec:
   description: |
     该流水线提供了典型的 CI/CD 流程，流程包括：
@@ -39,7 +39,7 @@ spec:
     - description: 要克隆的git标签
       name: tag-name
       type: string
-    - description: 'The image full path to host the built image, with version tag, e.g. image-registry.openshift-image-registry.svc:5000/tekton-pipelines/spring-boot-docker:v1.0.0.'
+    - description: 'The image full path to host the built image, with version tag, e.g. registry.example.com/kdo/spring-boot-docker:v1.0.0.'
       name: image-full-path-with-tag
       type: string
     - description: 用于部署的清单文件.
@@ -115,7 +115,7 @@ spec:
 
 ## 使用说明
 
-- `namespace` 要替换为实际运行流水线的命名空间；示例中的 `cc-dev` 只是占位。
+- `namespace` 要替换为实际运行流水线的命名空间；示例中的 `kdo-dev` 可按实际项目环境替换。
 - `tasks` 按顺序执行：`git-clone` 拉取代码，`maven` 构建，`buildah` 构建并推送镜像，`kubernetes-actions` 应用部署清单。
 - `workspaces` 需要在 PipelineRun 中绑定到实际 PVC 或 `emptyDir`；`maven-settings` 可用于注入私服配置。
 - 需要修改构建命令或部署方式时，复制此 Pipeline 后调整对应 Task，不要直接修改平台预置 Task。

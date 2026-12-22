@@ -5,7 +5,7 @@ sidebar_position: 25
 doc_type: how-to
 audience: [admin]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -52,11 +52,11 @@ kubectl -n <target-namespace> create secret generic codeup-webhook-config \
 
 ## 通过控制台创建（推荐）
 
-1. 进入 **开发者界面 → +添加 → 从 Git 导入**，或创建 Git 应用。
-2. 填写 `https://codeup.aliyun.com/<组织>/<仓库>` 形式的仓库地址。
-3. 控制台自动识别为 Codeup，填写个人访问令牌。
-4. 选择目标项目、环境、分支和构建方式。
-5. 提交后，控制台后端代理创建 Codeup Webhook，不需要在 Codeup 控制台手工配置。
+1. 由项目成员在 KDO 控制台进入 **应用管理 → Git应用 → 添加Git应用**，或由管理员按下方手动方式配置 Repository。
+2. 填写 `https://codeup.aliyun.com/<组织>/<仓库>` 形式的仓库地址，并使用具备仓库读写和 Webhook 管理权限的个人访问令牌。
+3. 控制台自动识别为 Codeup；填写应用名称、开发语言/版本/模板、保密字典和流水线来源。
+4. 确认目标项目、环境、分支和 Webhook 配置后创建应用。
+5. 控制台后端代理创建 Codeup Webhook，不需要在 Codeup 控制台手工配置。
 6. 向仓库推送提交或创建合并请求，确认流水线自动触发。
 
 :::warning

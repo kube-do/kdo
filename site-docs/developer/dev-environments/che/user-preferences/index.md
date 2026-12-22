@@ -5,13 +5,15 @@ sidebar_position: 5
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 User Preferences 是 Che Dashboard 中的个人设置页面，用于配置默认编辑器、编辑器主题、SSH 密钥、Git 身份以及 Git 访问令牌等开发环境偏好。设置保存后，对之后创建和启动的所有 Workspace 生效。
 
 ## 访问入口
+
+本页介绍的是 **Eclipse Che Dashboard** 的 **User Preferences（用户偏好设置）** 页面。KDO 主控制台用户菜单中的 **用户首选项** 是控制台自身的界面偏好，两者不是同一入口。
 
 1. 打开 Che Dashboard
 2. 点击页面右上角 **用户菜单**（用户名/头像）

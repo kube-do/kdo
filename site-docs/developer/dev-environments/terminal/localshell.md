@@ -5,7 +5,7 @@ sidebar_position: 12
 doc_type: how-to
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -15,16 +15,14 @@ LocalShell主要用于促进本地环境与KDO平台之间的交互操作。例�
 这样的设置旨在提高开发效率和灵活性，使得开发者可以在熟悉的本地工具环境中高效工作，同时充分利用KDO平台的强大功能。
 
 ## 打开localshell
-LocalShell集成在KDO的管理控制台中，访问KDO页面右上角用户菜单，点击`复制登录命令`
-![打开 LocalShell](img/open-local-shell.png)
+在 KDO 控制台顶栏右侧点击用户菜单，选择 **复制登录命令** 获取本地登录命令。
 
 
-## 下载命令行工具
-![local-shell.png](img/local-shell.webp)
-打开页面，里面`Windows`、`Linux`、`Mac`各种操作系统的命令行工具，访问对应操作系统的链接，下载对应的命令行工具`oc`。
-确保有可执行的权限(linux/mac通过`chmod +x oc`设置，windows右键属性里设置`解除锁定`)，放置到对应的目录（注意：这里需要用到管理员的权限）
-比如:Windows是`C:\Windows\System32\`，Linux和Mac是 `/usr/bin/` 。
-![解除 Windows 文件锁定](img/windows-unlock.webp)
+## 准备本地命令行工具
+
+在本地安装 `kubectl`（或兼容的 `oc` 命令行工具）并确保它在 `PATH` 中可执行。然后在 KDO 控制台用户菜单点击 **复制登录命令**，在本机终端运行该命令完成登录；登录后即可使用 `kubectl` 访问当前集群。
+
+如果系统提示缺少执行权限，可在 Linux/macOS 上执行 `chmod +x <工具路径>`；Windows 可从文件属性中解除锁定后加入系统路径。
 
 ## oc 与 kubectl 对比
 
@@ -54,7 +52,7 @@ LocalShell集成在KDO的管理控制台中，访问KDO页面右上角用户菜�
 ### Token 登录
 
 1. 登录 KDO 平台 Web 控制台
-2. 点击右上角用户菜单，选择 `复制登录命令`
+2. 在控制台顶栏右侧点击用户菜单，选择 **复制登录命令**
 3. 在本地终端粘贴并执行该命令
 
 ```shell
@@ -114,7 +112,7 @@ oc config view --merge --flatten > merged-config.yaml
 
 | 入口 | 位置 | 说明 |
 |------|------|------|
-| 用户 kubeconfig | 右上角**用户菜单 → 下载 kubeconfig** | 导出当前登录用户的 kubeconfig，内嵌当前会话 Token |
+| 用户 kubeconfig | 顶栏右侧 **用户菜单 → 下载 kubeconfig** | 导出当前登录用户的 kubeconfig，内嵌当前会话 Token |
 | 服务账号 kubeconfig | **服务账号(ServiceAccount) → 操作 → 下载 kubeconfig** | 为指定服务账号签发绑定 Token 并生成 kubeconfig（需相应权限） |
 
 :::info
@@ -162,7 +160,6 @@ export NO_PROXY=.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 
 ## 操作localshell
 点击下面`复制登录命令`，到终端运行后，就可以通过`oc`命令行工具访问KDO平台(如果本机有`kubectl`，通过`oc`登录后用`kubectl`也是一样)。
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" poster="/media/docs/developer/dev-environments/terminal/img/localshell-operation-poster.webp" aria-label="localshell-operation.gif"><source src="/media/docs/developer/dev-environments/terminal/img/localshell-operation.mp4" type="video/mp4" /></video>
 
 :::note
 

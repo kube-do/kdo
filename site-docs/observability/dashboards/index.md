@@ -5,7 +5,7 @@ sidebar_position: 3
 doc_type: explanation
 audience: [admin, developer]
 owner: docs-ops
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -19,7 +19,7 @@ status: stable
 
 ## 入口与界面
 
-1. 在左侧导航选择 **观测平台 → 监控 → 仪表盘**。
+1. 登录 KDO 控制台后打开监控/Grafana 仪表盘入口；开发者可以从 **观察** 页面查看当前环境监控，再进入仪表盘查看完整视图。
 2. 也可以直接访问 Grafana，地址通常为 `http://grafana.<平台域名>`，以实际部署为准。
 3. 管理员账号默认为 `admin`，初始密码请参考部署配置或联系平台管理员，首次登录后请立即修改；普通用户通过 OAuth 登录，默认拥有 Viewer 权限。
 

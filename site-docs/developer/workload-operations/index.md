@@ -1,171 +1,86 @@
 ---
 title: "工作负载操作"
-description: "工作负载操作 提供对运行中应用（Deployment、StatefulSet、Pod 等）的实时管理能力。无需编辑 YAML，通过控制台或命令行即可执行常见运维操作。"
+description: "在 KDO 控制台的工作负载详情或操作菜单中，为无状态、有状态等工作负载配置扩缩容、更新策略、健康检查、存储、资源限制、HPA 和 PDB。"
 sidebar_position: 7
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 ## 介绍
 
-**工作负载操作**提供对运行中应用（Deployment、StatefulSet、Pod 等）的实时管理能力。无需编辑 YAML，通过控制台或命令行即可执行常见运维操作。
+工作负载操作入口位于 **工作负载 → 无状态 / 有状态** 的列表操作菜单和详情页操作菜单中。常用操作会直接打开表单或 YAML 编辑抽屉，修改后保存即可生效。
 
-![工作负载操作菜单示意图](imgs/workload-actions-menu.svg)
+## 支持的操作
 
-*图：工作负载列表的行内操作与批量操作入口，右侧为展开后的操作菜单。*
+| 操作 | 作用 | 适用对象 | 文档 |
+|---|---|---|---|
+| 设置副本数 | 调整期望副本数量 | 无状态应用、有状态应用 | [设置副本数](/docs/developer/workload-operations/scale/) |
+| 编辑更新策略 | 配置滚动更新或重建策略 | 无状态应用等 | [编辑更新策略](/docs/developer/workload-operations/update-strategy/) |
+| 设置健康检查 | 配置存活、就绪和启动探针 | 容器组模板 | [设置健康检查](/docs/developer/workload-operations/health-checks/) |
+| 编辑资源限制 | 设置 CPU 和内存的 requests/limits | 容器 | [编辑资源限制](/docs/developer/workload-operations/resource-limits/) |
+| 添加存储 | 挂载已有 PVC 或新建 PVC | 工作负载 | [添加存储](/docs/developer/workload-operations/add-storage/) |
+| 编辑资源限制 | 配置 HPA 副本范围和指标 | 无状态、有状态 | [HPA](/docs/developer/workload-operations/hpa/) |
+| 添加/编辑中断预算 | 限制自愿中断期间不可用的副本数 | 无状态、有状态 | [PDB](/docs/developer/workload-operations/pdb/) |
 
-### 支持的操作类型
-
-| 操作 | 描述 | 适用工作负载 |
-|------|------|--------------|
-| 启动 / 停止 | 批量启停应用副本 | Deployment, StatefulSet, DaemonSet |
-| 重启 | 滚动重启，按更新策略执行 | Deployment, StatefulSet |
-| 扩缩容 | 调整副本数或 HPA | Deployment, StatefulSet |
-| 更新策略 | 配置 RollingUpdate 参数 | Deployment, StatefulSet |
-| 健康检查 | 添加/编辑 Liveness 和 Readiness Probe | 所有含容器的负载 |
-| 资源限制 | 调整 CPU/Memory Request/Limit | 所有工作负载 |
-| 存储管理 | 挂载/卸载 PersistentVolumeClaim | 所有可挂载存储的负载 |
-| 事件查看 | 实时查看资源事件 | 所有工作负载 |
-
----
-
-## 操作入口
-
-在 **开发者界面 → 工作负载** 页面：
-
-1. 选择要操作的工作负载（如 Deployment）
-2. 在列表右侧点击 **操作** 按钮，或勾选后点击顶部 **批量操作**
-3. 从下拉菜单选择操作类型
-4. 填写表单并提交
-
-操作执行后可在 **流水线运行** 或 **事件** 页面跟踪进度。
-
-## 工作流程
+## 操作流程
 
 ```mermaid
-flowchart TD
-    A[进入开发者界面 工作负载] --> B[选择目标工作负载]
-    B --> C{单资源还是批量}
-    C -->|单资源| D[点击行内操作按钮]
-    C -->|批量| E[勾选资源后点击批量操作]
-    D --> F[选择操作类型]
-    E --> F
-    F --> G[填写操作表单]
-    G --> H[提交请求]
-    H --> I[控制器调和工作负载]
-    I --> J[查看事件或流水线运行]
-    J --> K{结果是否符合预期}
-    K -->|是| L[完成]
-    K -->|否| G
+flowchart LR
+    A[进入工作负载 → 无状态/有状态] --> B[选择目标工作负载]
+    B --> C[打开操作菜单或详情页操作]
+    C --> D[修改表单或 YAML]
+    D --> E[保存并观察副本状态]
 ```
 
----
+## 常用操作说明
 
-## 常用操作详解
+### 设置副本数
 
-### 编辑副本数
+在无状态应用或有状态应用的操作菜单中选择副本数相关操作，输入目标副本数并保存。开启 HPA 后，期望副本数由 HPA 管理，手动扩缩入口会受限。
 
-快速调整 Deployment 的副本数量：
+### 配置更新策略
 
-- 输入期望的副本数（如 3）
-- 平台执行滚动更新，保证服务不中断
-- 详情：[编辑副本数](/docs/developer/workload-operations/scale/)
+无状态应用通常使用 RollingUpdate，通过 maxUnavailable 和 maxSurge 控制更新期间可用副本和额外副本数量；部分场景可使用 Recreate 策略。
 
-### 水平自动扩缩 (HPA)
+### 设置健康检查
 
-基于 CPU/内存或自定义指标自动扩缩：
-
-1. 点击 **添加 HPA**
-2. 设置副本范围（min/max）
-3. 选择指标类型和目标值
-4. 保存后 HPA Controller 自动调整副本数
-- 详情：[HPA 管理](/docs/developer/workload-operations/hpa/)
-
-### 中断预算 (PDB)
-
-确保应用滚动更新时始终有最小可用副本：
-
-- 定义 `minAvailable` 或 `maxUnavailable`
-- KDO 在更新部署时自动遵守预算
-- 详情：[PDB 配置](/docs/developer/workload-operations/pdb/)
-
-### 编辑健康检查
-
-配置容器存活和就绪探针：
-
-- **Liveness Probe**：检测容器是否存活，失败则重启
-- **Readiness Probe**：检测容器是否就绪，失败则从 Service 负载均衡移除
-- 支持 HTTP、TCP、Exec 三种方式
-- 详情：[健康检查](/docs/developer/workload-operations/health-checks/)
-
-### 添加存储
-
-为有状态应用挂载持久化存储：
-
-1. 选择已有的 PersistentVolumeClaim 或创建新 PVC
-2. 指定挂载路径（容器内）
-3. 可选：指定读写模式（ReadWriteOnce/ReadOnlyMany 等）
-- 详情：[存储管理](/docs/developer/workload-operations/add-storage/)
-
-### 编辑更新策略
-
-控制 Deployment 滚动更新行为：
-
-- **Max Unavailable**：更新期间最多不可用的副本数
-- **Max Surge**：更新期间最多额外启动的副本数
-- 策略选择：`RollingUpdate`（默认）或 `Recreate`
-- 详情：[更新策略](/docs/developer/workload-operations/update-strategy/)
+- **Liveness Probe**：检测容器是否存活，失败会重启容器。
+- **Readiness Probe**：检测容器是否可接收流量，失败会从服务端点移除。
+- **Startup Probe**：为慢启动应用提供启动检测，成功前不执行其他探针。
 
 ### 编辑资源限制
 
-调整容器的资源申请和限制：
+为容器设置 requests 和 limits，影响调度、服务质量和 HPA 利用率计算。
 
-| 字段 | 说明 | 示例 |
-|------|------|------|
-| CPU Request | 保证的最小 CPU | `500m` (0.5 核) |
-| CPU Limit | 最大可使用 CPU | `2000m` (2 核) |
-| Memory Request | 保证的最小内存 | `256Mi` |
-| Memory Limit | 最大内存 | `1Gi` |
+### 添加存储
 
-合理设置资源限制可以避免应用相互争抢资源。
-- 详情：[资源限制](/docs/developer/workload-operations/resource-limits/)
+为工作负载挂载已有持久性卷声明，或按表单创建新的持久性卷声明。
 
----
+### 配置 HPA 和 PDB
 
-## 操作最佳实践
+- HPA 按指标自动调整副本数，需要设置最小副本数、最大副本数和目标指标。
+- PDB 限制节点排空等自愿中断期间同时不可用的副本数。
 
-- ✅ **小步调整**：扩缩容时一次调整少量副本，避免突变
-- ✅ **先就绪后流量**：确保 Readiness Probe 配置正确，避免未就绪的 Pod 接收请求
-- ✅ **设置 PDB**：对于关键应用，配置最小可用副本数
-- ✅ **资源预留**：Request 接近实际用量，Limit 留有余量
-- ✅ **观察再更新**：使用滚动更新策略时，监控新 Pod 是否健康再继续
+## 最佳实践
 
----
+- 对关键应用设置健康检查、资源限制和 PDB。
+- 灰度或滚动更新前确认最大不可用副本数不会导致容量不足。
+- 存储挂载前确认 PVC 已绑定，避免新容器组长时间 Pending。
+- 修改后观察工作负载副本状态和事件，必要时再调整参数。
 
-## 命令行示例
-
-如果需要在脚本或终端中执行同样的操作，可以使用 `kubectl`：
+## 命令行验证
 
 ```bash
-# 扩缩容 Deployment
-kubectl scale deployment myapp --replicas=3 -n <namespace>
-
-# 配置 HPA
-kubectl autoscale deployment myapp \
-  --min=2 --max=5 --cpu-percent=80 -n <namespace>
-
-# 查看操作结果
-kubectl get deployment myapp -n <namespace>
-kubectl get hpa myapp -n <namespace>
+kubectl get deployment,statefulset -n <namespace>
+kubectl describe deployment <name> -n <namespace>
+kubectl get hpa,pdb -n <namespace>
 ```
 
----
+## 相关文档
 
-## 相关链接
-
-- [工作负载概览](/docs/developer/workloads/) - 了解各种工作负载类型
-- [应用管理](/docs/developer/applications/) - 创建和管理应用
-- [可观测性](/docs/observability/) - 监控操作影响
+- [工作负载](/docs/developer/workloads/)
+- [网络存储](/docs/developer/network-storage/)
+- [配置](/docs/developer/configuration/)

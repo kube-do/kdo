@@ -1,305 +1,148 @@
 ---
-title: "手动镜像应用"
-description: "手动镜像应用适用于已有镜像、外部镜像或需要自定义镜像的场景，本页介绍创建流程和配置项。"
+title: "部署镜像"
+description: "通过快速创建或添加菜单的容器镜像入口，在 KDO 中使用已有镜像部署工作负载。"
 sidebar_position: 5
-doc_type: explanation
+doc_type: how-to
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-## 介绍
+## 入口与页面说明
 
-**手动镜像应用**（Manual Image）适用于以下场景：
+**部署镜像** 用于直接使用已有容器镜像在目标环境中创建工作负载，不经过 Git 源码构建。
 
-- ✅ 已有现成的容器镜像（Docker Image），无需从源码构建
-- ✅ 使用的是公共镜像（如 Nginx、Redis、MySQL）或私有镜像仓库的镜像
-- ✅ 快速部署测试环境或临时服务
-- ✅ 迁移现有应用到 KDO 平台
+入口有两个：
 
-与[镜像构建](/docs/developer/applications/image-builds/)不同，手动镜像直接使用预构建的镜像，省去 CI 流程，部署更快速。
+- 顶栏 **快速创建 → 容器镜像**；
+- 左侧 **应用管理 → +添加 → 容器镜像**。
 
-![手动镜像应用创建表单](imgs/manual-image-form.svg)
+打开后的页面标题为 **部署镜像**。页面表单按以下区域组织：
 
-*图：手动镜像应用的创建表单，左侧填写镜像与部署参数，右侧显示将生成的资源。*
+1. **镜像**：填写或选择要部署的容器镜像；
+2. **常规**：确认应用名称、标签等基础信息；
+3. **部署**：配置副本数、端口、资源限制、环境变量、健康检查和更新策略等运行参数；
+4. **高级选项**：按需配置其他高级属性，首次部署可以保持默认。
 
-## 创建流程
+该方式不会创建 Git 应用记录，也不会出现在 **应用管理 → Git应用** 的仓库列表中。它适合部署已有镜像、第三方镜像、临时服务或快速验证。
 
-```mermaid
-flowchart TD
-    A[进入应用管理并点击新建应用] --> B[选择手动镜像类型]
-    B --> C[填写应用名称与镜像地址]
-    C --> D[设置应用端口与副本数]
-    D --> E{是否需要高级配置}
-    E -->|是| F[配置拉取策略 环境变量 资源限制与健康检查]
-    E -->|否| G[选择目标命名空间]
-    F --> G
-    G --> H[点击添加提交]
-    H --> I[平台创建 Deployment]
-    I --> J[创建 ClusterIP Service]
-    J --> K{是否需要外部访问}
-    K -->|是| L[额外创建 Ingress 或 LoadBalancer]
-    K -->|否| M[应用在集群内运行]
-    L --> M
-```
+![部署镜像页面](imgs/deploy-image.webp)
 
----
+*图：部署镜像表单，依次填写镜像、常规、部署和高级选项。*
+
+## 与其它部署方式的区别
+
+| 方式 | 是否从源码构建 | 是否管理 Git 分支环境 | 适合场景 |
+|---|---|---|---|
+| **部署镜像** | 否 | 否 | 已有镜像，快速部署或测试 |
+| [Git 应用](/docs/developer/applications/git/) | 是 | 是 | 持续构建和多环境发布 |
+| [构建](/docs/developer/applications/image-builds/) | 是 | 否 | 只需要构建和推送镜像 |
+| [Helm 应用](/docs/developer/applications/helm/) | 视 Chart 而定 | 否 | 使用 Helm Chart 部署复杂应用栈 |
 
 ## 前置条件
 
-1. **镜像可用**
-   - 镜像已存在于某个容器仓库（Docker Hub、Harbor、私有 Registry）
-   - 镜像地址格式：`registry.example.com/namespace/image:tag`
+1. 已确认目标项目、环境和集群，以及当前成员是否有该环境的操作权限；
+2. 镜像已推送到可访问的镜像仓库；
+3. 如果镜像位于私有仓库，需要先在目标命名空间创建镜像仓库登录 Secret；
+4. 已确定容器监听端口、资源需求和所需配置。
 
-2. **镜像仓库访问权限**（如使用私有仓库）
-   - 预先在 KDO 平台配置镜像拉取 Secret（ImagePullSecret）
-   - 或使用公开镜像无需认证
-
-3. **端口暴露**
-   - 镜像的 `Dockerfile` 必须使用 `EXPOSE` 声明端口
-   - 你知道应用实际监听的是哪个端口（如 80、3306、6379）
-
-4. **Kubernetes 命名空间**
-   - 目标命名空间已存在且有部署权限
-
----
+Developer 角色通常只能操作 `dev` 环境；在 `test`、`prod` 或自定义环境中部署需要质量测试、运维或项目管理员权限。
 
 ## 操作步骤
 
-1. **进入应用管理**
-   - 在 KDO 控制台左侧菜单选择 **应用管理 → 应用**
-   - 点击右上角 **新建应用** 按钮
+### 1. 打开部署镜像页面
 
-2. **选择类型**
-   - 在应用创建向导中选择 **手动镜像**（或"容器镜像"）
+在顶部选择正确的项目和环境后，点击 **快速创建 → 容器镜像**；或进入 **应用管理 → +添加 → 容器镜像**。
 
-3. **填写基本信息**
+### 2. 填写镜像信息
 
-   | 字段 | 说明 | 示例 |
-   |------|------|------|
-   | 应用名称 | 唯一标识，英文小写，支持连字符 | `my-nginx` |
-   | 镜像地址 | 完整镜像地址（含 registry、命名空间、标签） | `nginx:alpine` 或 `hub.kube-do.cn/library/nginx:1.25` |
-   | 应用端口 | 容器监听的端口（需与 EXPOSE 一致） | `80` |
-   | 副本数 | 初始 Pod 数量 | `2` |
+在 **镜像** 区域填写镜像地址，例如：
 
-4. **配置高级选项（可选）**
-
-   - **镜像拉取策略**：`Always` / `IfNotPresent` / `Never`
-     - 生产环境建议 `IfNotPresent` 避免每次拉取
-   - **命令与参数**：覆盖 Dockerfile 中的 `CMD` 或 `ENTRYPOINT`
-   - **环境变量**：注入容器配置，格式 `KEY=VALUE`，每行一个
-   - **资源限制**：设置 CPU/Memory 的 Request 和 Limit
-   - **数据持久化**：挂载 ConfigMap、Secret 或 PersistentVolumeClaim
-   - **健康检查**：Liveness/Readiness Probe 配置
-
-5. **部署配置**
-
-   - **命名空间**：选择目标命名空间（如 `default`、`production`）
-   - **节点选择**（可选）：指定调度到特定节点或节点组
-   - **容忍与亲和性**：配置污点容忍和节点亲和性规则
-
-6. **完成创建**
-   - 点击 **添加** 按钮
-   - 平台将直接创建 Deployment 和 Service（Ingress 可选）
-   - 创建成功后可在应用列表看到状态
-
----
-
-## 生成的 Kubernetes 资源
-
-创建后，KDO 会在指定命名空间生成：
-
-```yaml
-# Deployment
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: my-nginx
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: my-nginx
-  template:
-    metadata:
-      labels:
-        app: my-nginx
-    spec:
-      containers:
-        - name: my-nginx
-          image: nginx:alpine
-          ports:
-            - containerPort: 80
-          env:
-            - name: NGINX_ENV
-              value: "production"
-          resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
-
-# Service (ClusterIP)
-apiVersion: v1
-kind: Service
-metadata:
-  name: my-nginx
-spec:
-  selector:
-    app: my-nginx
-  ports:
-    - protocol: TCP
-      port: 80
-      targetPort: 80
+```text
+registry.example.com/team/app:1.2.0
 ```
 
-如需外部访问，可额外创建 Ingress 或 LoadBalancer Service。
+建议使用明确的版本 tag，不要在生产环境使用 `latest`。如果集群无法访问公共镜像仓库，需要先确认平台的镜像拉取策略或使用内部镜像地址。
 
----
+### 3. 检查常规和部署参数
 
-## 参数详解
+在 **常规** 和 **部署** 区域按页面字段确认：
 
-### 镜像地址
+- **应用名称**：用于标识创建工作负载的名称，在命名空间内唯一；
+- **副本数**：开发环境可从 1 开始，生产环境按可用性要求配置多个副本；
+- **容器端口**：与镜像实际监听端口一致，后续创建 Service 或路由时使用；
+- **环境变量**：可以引用 ConfigMap 或 Secret，避免在环境中写入密码和 Token；
+- **资源请求与限制**：设置合理的 CPU、内存 requests/limits，避免 Pod 被调度失败或影响同节点服务；
+- **健康检查**：按应用提供的 HTTP、TCP 或命令端点配置存活和就绪检查；
+- **更新策略**：按业务需求选择滚动更新或重建策略。
 
-支持的格式：
+### 4. 创建并验证
 
-| 格式 | 说明 | 示例 |
-|------|------|------|
-| `image:tag` | Docker Hub 官方镜像（自动加 `library/` 前缀） | `nginx:alpine` |
-| `namespace/image:tag` | Docker Hub 用户镜像 | `myuser/myapp:v1.0` |
-| `registry/namespace/image:tag` | 私有仓库完整地址 | `hub.kube-do.cn/dev/myapp:latest` |
+提交后，平台会在当前命名空间创建工作负载和相应运行资源。打开 **工作负载 → 无状态** 或 **无状态应用** 页面，确认：
 
-**注意：**
-- 如果不指定 `tag`，默认使用 `latest`
-- 私有仓库需提前在 KDO 控制台配置镜像仓库（Harbor）信息和 Secret
+- Deployment 已就绪，Pod 状态为 Running；
+- 点击 Pod 日志可以正常输出启动信息；
+- 事件中无 `ImagePullBackOff`、`CrashLoopBackOff`、探针失败等问题。
 
-### 镜像拉取策略
+### 5. 暴露访问与注入配置
 
-| 策略 | 行为 | 适用场景 |
-|------|------|----------|
-| `Always` | 每次启动都拉取最新镜像 | 开发测试、频繁更新 |
-| `IfNotPresent` | 本地有缓存则使用，没有则拉取 | 生产环境（默认推荐） |
-| `Never` | 仅使用本地镜像，禁止拉取 | 离线环境、镜像已预置 |
+镜像运行后，按需配置：
 
-### 资源限制
+- 在 **网络存储 → 服务** 中创建 Service，为工作负载提供集群内访问地址；
+- 在 **网络存储 → 路由** 中创建 Ingress/路由，提供外部域名访问；
+- 在 **配置 → 配置映射** 中注入非敏感配置；
+- 在 **配置 → 保密字典** 中注入密码、Token 或镜像仓库凭据；
+- 在 **观察** 中查看事件、监控告警和日志。
 
-建议始终设置资源限制以避免资源争抢：
+## 更新镜像版本
 
-- **CPU Request**：容器保证获得的最小 CPU 核数（如 `500m` = 0.5 核）
-- **CPU Limit**：容器能使用的最大 CPU（如 `2000m` = 2 核）
-- **Memory Request**：保证的最小内存（如 `256Mi`）
-- **Memory Limit**：最大内存，超过可能被 OOM Kill
+需要发布新版本时，可以编辑工作负载的容器镜像，或修改 YAML 中的镜像 tag。更新后会按更新策略滚动重启或重建 Pod。
 
-### 健康检查
-
-如果镜像自带健康端点，建议配置：
-
-```yaml
-livenessProbe:
-  httpGet:
-    path: /health
-    port: 80
-  initialDelaySeconds: 30
-  periodSeconds: 10
-
-readinessProbe:
-  httpGet:
-    path: /ready
-    port: 80
-  initialDelaySeconds: 5
-  periodSeconds: 5
-```
-
----
-
-## 与镜像构建的对比
-
-| 维度 | 手动镜像 | 镜像构建 |
-|------|----------|----------|
-| 源码需求 | ❌ 不需要 | ✅ 需要 Git 仓库 |
-| Dockerfile | ❌ 不需要 | ✅ 需要 |
-| 构建时间 | ⚡ 即时部署 | ⏳ 需要几分钟到几十分钟 |
-| 镜像来源 | 预构建镜像 | 平台自动构建并推送到 Harbor |
-| 自动化程度 | 手动触发 | 支持代码变更自动触发构建 |
-| 适用场景 | 验证、临时、迁移 | 持续交付、自动化 CI/CD |
-
-**何时用手动镜像？**
-- 快速验证一个镜像是否能在集群运行
-- 部署成熟应用，无需每次构建
-- 使用第三方镜像（Redis、MySQL 等）
-
-**何时用镜像构建？**
-- 有源码需要频繁迭代
-- 希望自动化 CI/CD 流程
-- 需要代码到镜像的完整可追溯性
-
----
+如果需要每次构建后自动更新环境，建议改为使用 [Git 应用](/docs/developer/applications/git/) 和分支环境发布；如果只想从源码生成镜像，可使用 [构建](/docs/developer/applications/image-builds/) 后再更新这里的镜像版本。
 
 ## 最佳实践
 
-1. ✅ **使用语义化版本标签**：避免 `latest`，使用 `v1.2.3` 或 `commit-hash`
-2. ✅ **镜像仓库就近**：将私有仓库部署在集群同地域，加速拉取
-3. ✅ **设置资源限制**：防止单个应用耗尽集群资源
-4. ✅ **配置健康检查**：确保应用启动后才能接收流量
-5. ✅ **使用 ConfigMap/Secret 管理配置**：避免镜像内硬编码配置
-6. ✅ **限制副本数**：测试环境设低副本（1-2），生产按需扩缩
-7. ✅ **命名规范**：应用名使用小写字母、连字符（`my-app`），避免大写和下划线
-
----
+- 使用不可变 tag（版本号或提交 SHA），避免版本不可追溯；
+- 为开发和生产使用不同的镜像仓库、Secret 和命名空间；
+- 为工作负载设置合理的资源限制和健康检查；
+- 使用 Secret 保存敏感配置，不要直接写入环境变量明文或 YAML 仓库；
+- 在测试环境验证镜像和配置后，再按角色权限发布到更高环境。
 
 ## 常见问题
 
-### Q: 创建后 Pod 处于 `ImagePullBackOff` 状态？
+### Q: 创建后 Pod 一直显示 ImagePullBackOff？
 
-**原因：**
-- 镜像地址错误
-- 私有仓库未配置 Secret
-- 网络不通，无法访问镜像仓库
+说明节点无法拉取镜像。请检查：
 
-**解决：**
-```bash
-# 查看事件
-kubectl describe pod <pod-name> -n <namespace>
+1. 镜像地址和 tag 是否正确，镜像是否存在；
+2. 集群能否访问该镜像仓库；
+3. 私有仓库是否配置了正确的 `imagePullSecret`；
+4. Secret 是否位于同一命名空间，用户名密码或 Token 是否过期。
 
-# 检查 Secret
-kubectl get secret <imagepullsecret> -n <namespace>
-```
+### Q: 如何更新已部署的镜像？
 
-### Q: 如何更新镜像版本？
+在目标工作负载中编辑容器镜像 tag，或更新 YAML 中的镜像后保存。平台会按更新策略滚动重启。发布失败时可以在工作负载的版本历史中回滚。
 
-1. 进入应用详情页
-2. 点击 **编辑** 或 **更新镜像**
-3. 修改镜像地址（如 `myapp:v1.1` → `myapp:v1.2`）
-4. 保存后触发滚动更新
+### Q: 部署镜像会出现在 Git 应用列表中吗？
 
-### Q: 端口不匹配怎么办？
+不会。部署镜像只创建工作负载，不创建 Git 仓库应用记录。需要在项目应用列表、分支环境和发布历史中管理时，请使用 Git 应用。
 
-确保：
-- 镜像 `Dockerfile` 使用 `EXPOSE <port>` 声明
-- 应用配置的"应用端口"与 `EXPOSE` 一致
-- 应用实际监听的端口正确（不是映射的主机端口）
+### Q: 为什么创建或修改时提示无权限？
 
-### Q: 如何为应用添加 Ingress？
+请确认当前成员角色是否允许操作目标环境。Developer 仅可操作 `dev`，QA 仅可操作 `test`，运维可操作所有环境；如角色不符请联系项目管理员调整。
 
-手动镜像应用创建后默认只有 Service。如需 HTTP 访问：
+### Q: 如何在部署后添加路由？
 
-1. 在 **网络管理** 或应用 **更多操作** 中选择 **创建 Ingress**
-2. 填写域名、路径、TLS 配置
-3. 或直接使用 kubectl 创建 Ingress 资源
+先确认 Service 已存在并指向工作负载端口，然后到 **网络存储 → 路由** 创建 Ingress/路由并绑定该 Service。路由创建需要对应环境的权限。
 
-### Q: 可以绑定多个容器吗？
+## 相关文档
 
-当前单个应用默认创建一个主容器。如需多容器：
-- 编辑 Deployment，手动添加 sidecar 容器
-- 或使用[Helm 应用](/docs/developer/applications/helm/)方式，提供多容器 chart
-
----
-
-## 下一步
-
-- 学习 [Helm 应用部署](/docs/developer/applications/helm/) - 管理复杂多组件应用
-- 了解 [工作负载操作](/docs/developer/workload-operations/) - 启动、停止、扩缩容
-- 配置 [监控告警](/docs/observability/monitoring/) - 保障应用稳定性
+- [应用管理概览](/docs/developer/applications/)
+- [Git 应用](/docs/developer/applications/git/)
+- [构建](/docs/developer/applications/image-builds/)
+- [无状态应用](/docs/developer/workloads/deployments/)
+- [服务](/docs/developer/network-storage/service/)
+- [路由](/docs/developer/network-storage/ingress/)
+- [保密字典](/docs/developer/configuration/secrets/)
+- [配置映射](/docs/developer/configuration/configmaps/)

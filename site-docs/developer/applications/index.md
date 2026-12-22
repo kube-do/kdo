@@ -1,151 +1,162 @@
 ---
 title: "应用管理"
-description: "KDO 平台支持多种方式创建和管理应用程序，满足不同场景的需求："
+description: "在 KDO 中通过 Git 应用、Helm 应用、构建、流水线以及容器镜像和 YAML 导入创建、交付和管理工作负载。"
 sidebar_position: 2
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
 ## 应用管理概览
 
-KDO 平台支持多种方式创建和管理应用程序，满足不同场景的需求：
+在开发者视图中，左侧 **应用管理** 包含以下入口：
 
-| 方式                                          | 说明                       | 自动化程度 | 适用场景             |
-|---------------------------------------------|--------------------------|-------|------------------|
-| [Git 应用](/docs/developer/applications/git/) | 基于 Git 仓库，自动生成 CI/CD 流水线 | ⭐⭐⭐⭐⭐ | 需要持续集成/持续部署的代码项目 |
-| [流水线](/docs/developer/delivery/pipelines/)    | Tekton 流水线配置与管理          | ⭐⭐⭐⭐  | 自定义 CI/CD 流程     |
-| [Helm 应用](/docs/developer/applications/helm/)     | 使用 Helm Chart 部署社区组件     | ⭐⭐⭐⭐  | 复杂应用、中间件、第三方服务   |
-| [镜像构建](/docs/developer/applications/image-builds/)      | 从 Dockerfile 构建镜像并部署     | ⭐⭐⭐   | 有源码需要构建，但无需完整流水线 |
-| [手动镜像](/docs/developer/applications/manual-image/)         | 直接使用已有容器镜像               | ⭐     | 快速部署、测试、一次性服务    |
+| 入口 | 作用 |
+|---|---|
+| **概述** | 查看项目内的应用与交付概况 |
+| **Git应用** | 从 Git 仓库创建应用，管理开发模板、分支环境和流水线 |
+| **流水线** | 查看和管理流水线、流水线运行以及审批列表 |
+| **构建** | 创建和管理 Shipwright `Build`，从源码构建容器镜像 |
+| **Helm应用** | 通过 Helm Chart 部署和管理应用 |
+| **+添加** | 添加到项目命名空间的资源，包括容器镜像等部署方式 |
 
----
+此外，顶栏的 **快速创建** 提供 **导入 YAML**、**从 Git 导入** 和 **容器镜像** 三个快捷入口。其中“从 Git 导入”打开简化导入表单，与左侧 **应用管理 → Git应用 → 添加Git应用** 的完整表单不是同一个入口。
 
-## 应用创建方式关系
+![项目应用管理](imgs/applications-overview.webp)
+
+*图：项目内的应用管理列表与“创建应用”入口。*
+
+## 如何选择创建方式
+
+| 方式 | 适用场景 | 是否生成项目应用记录 | 后续交付 |
+|---|---|---|---|
+| [Git 应用](/docs/developer/applications/git/) | 代码在 Git 仓库，需要模板初始化、分支环境、自动构建与部署 | 是，作为项目应用聚合展示 | 通过分支环境运行流水线并写回部署清单 |
+| [Helm 应用](/docs/developer/applications/helm/) | 使用 Helm Chart 部署中间件、监控套件或复杂应用栈 | 在 Helm 页面管理发布 | 使用 Helm 发布、升级和回滚 |
+| [构建](/docs/developer/applications/image-builds/) | 只需要从 Git 源码构建并输出镜像，不需要完整的多环境应用流程 | 否，构建资源独立管理 | 构建完成后用镜像更新工作负载或清单 |
+| [部署镜像](/docs/developer/applications/manual-image/) | 已有现成镜像，需要快速部署工作负载 | 否，不进入 Git 应用列表 | 直接运行工作负载，再通过工作负载或网络配置管理 |
+| [流水线](/docs/developer/delivery/pipelines/) | 需要自定义 CI/CD 流程、检查流水线运行或处理审批 | 否，流水线可按仓库或命名空间管理 | 由流水线产生镜像或部署变更 |
+| 导入 YAML / 从 Git 导入 | 已有 Kubernetes YAML，或快速导入已有仓库 | 以实际导入内容为准 | 由导入的资源本身决定 |
+
+## 应用交付关系
 
 ```mermaid
 flowchart TD
-    A[应用管理] --> B[Git 应用]
-    A --> C[流水线]
-    A --> D[Helm 应用]
-    A --> E[镜像构建]
-    A --> F[手动镜像]
-    B --> G[基于 Git 仓库生成多分支流水线]
-    C --> H[自定义 Tekton 流水线]
-    D --> I[安装社区 Chart]
-    E --> J[从 Dockerfile 构建镜像]
-    F --> K[直接使用已有镜像]
-    G --> L[构建镜像并部署工作负载]
-    H --> L
-    I --> L
-    J --> L
-    K --> L
-    L --> M[Service 路由 配置与存储]
+    A[应用管理] --> B[Git应用]
+    A --> C[Helm应用]
+    A --> D[构建]
+    A --> E[+添加 / 容器镜像]
+    A --> F[流水线]
+
+    B --> B1[添加Git应用]
+    B1 --> B2[选择开发语言与模板]
+    B2 --> B3[初始化生成文件与分支环境]
+    B3 --> B4[运行流水线]
+    B4 --> B5[构建镜像并写回清单]
+    B5 --> B6[自动部署或手动回滚]
+
+    C --> C1[浏览 Helm Chart 目录]
+    C1 --> C2[配置 values 并安装]
+    C2 --> C3[升级 / 回滚 / 卸载]
+
+    D --> D1[配置源码与构建策略]
+    D1 --> D2[执行构建并推送镜像]
+    D2 --> D3[使用镜像部署工作负载]
+
+    E --> E1[填写镜像与部署参数]
+    E1 --> E2[在环境中运行]
 ```
 
 ## 快速开始
 
-### 标准应用（推荐）
+### 标准 Git 应用（推荐）
 
-如果你的代码已托管在 GitHub/GitLab/Gitee/Gitea 中，建议使用 **[应用](/docs/developer/applications/git/)** 方式：
+如果代码已托管在 GitHub、GitLab、Gitee、Gitea、Bitbucket 或阿里云 Codeup，并且需要完整的多环境发布流程：
 
-1. 准备代码仓库，确保包含：
-   - 应用代码
-   - `Dockerfile`（或使用平台内置构建模板）
-   - `kubernetes/` 目录（包含 Deployment、Service 等资源配置）
-2. 在 KDO 平台创建应用，填写 Git URL 和 Token
-3. 平台自动生成多环境、多分支的流水线
-4. 代码推送后自动触发构建与部署
+1. 进入 **应用管理 → Git应用**，点击 **添加Git应用**。
+2. 填写仓库地址、访问凭据和应用名称。
+3. 选择开发语言、开发版本和开发模板。默认选择为 `java` / `8` / `spring-boot`，可按项目实际技术栈调整。
+4. 按需配置应用端口、Webhook 和流水线来源。
+5. 创建后，在仓库详情的 **分支环境** 中维护分支与环境，运行流水线并查看 **发布历史**。
 
-详细步骤请参阅：[创建应用](/docs/developer/applications/git/#create-application)
+详细字段和操作见 [Git 应用](/docs/developer/applications/git/) 和 [创建应用](/docs/developer/applications/languages/create-application/)。
 
 ### Helm 应用
 
-适用于部署社区应用或复杂组件：
+需要部署社区组件或已有 Chart 时：
 
-1. 选择 Helm 仓库（内置或自定义）
-2. 搜索目标 Chart（如 MySQL、Redis、Nginx）
-3. 填写参数（版本、命名空间、配置值）
-4. 一键安装
+1. 进入 **应用管理 → Helm应用**。
+2. 从空态或 **+添加 → Helm Chart** 浏览可用的 Chart 目录。
+3. 选择 Chart 和版本，填写部署参数与 values，然后安装。
+4. 在列表中查看发布状态，按需升级、回滚或卸载。
 
-详细步骤请参阅：[Helm 应用](/docs/developer/applications/helm/)
+详细步骤见 [Helm 应用](/docs/developer/applications/helm/)。
 
-### 手动部署
+### 构建镜像或部署已有镜像
 
-适用于已有镜像或简单服务：
-
-- **使用已有镜像**：[手动镜像](/docs/developer/applications/manual-image/)
-- **从源码构建镜像**：[镜像构建](/docs/developer/applications/image-builds/)
-
----
+- **只需要构建镜像**：进入 **应用管理 → 构建**，点击 **创建 构建**，填写 Git 仓库、构建策略和输出镜像等信息。构建不会自动创建 Deployment；完成后按需使用生成的镜像部署。
+- **已有镜像**：使用 **快速创建 → 容器镜像** 或 **应用管理 → +添加 → 容器镜像**，在 **部署镜像** 页面填写镜像和部署参数。
 
 ## 核心概念
 
-### Pipelines as Code
+### 项目、环境与应用
 
-KDO 采用 **Pipelines as Code** 理念，将 CI/CD 流水线定义与源码一同存储在 Git 仓库中（`.tekton/` 目录）。这种方式：
+- **应用项目** 是资源和权限的聚合边界，项目页包含概述、应用管理、环境、资源、网络、权限、监控、活动、通知和设置等 Tab。
+- **环境** 对应项目下的部署目标命名空间，例如 `dev`、`test`、`prod`；平台也会显示自定义环境。
+- **Git 应用** 以 Git 仓库为源头，通过分支环境把某个分支映射到某个环境，并在流水线运行后更新目标环境的部署清单。
+- **工作负载** 是实际运行的 Kubernetes 资源，例如无状态应用、有状态应用、容器组、定时任务和作业。
 
-- ✅ 流水线可版本化管理
-- ✅ 团队协作编辑
-- ✅ 与 Pull Request 集成
-- ✅ 自动触发构建
+### 开发模板与语言
 
-详细原理请参阅：[Pipelines as Code 介绍](/docs/developer/applications/git/#pipelines-as-code介绍)
+创建 Git 应用时，平台从命名空间中的开发模板读取可选的语言、版本和模板，并据此生成初始文件。当前线上模板覆盖 Java、Node.js、Python、PHP、Golang、Nginx 静态站点以及 Rust；历史文档中的 .NET 和 Dockerfile 模板入口已不在当前模板列表中，请以控制台实际下拉选项为准。
 
-### 嵌入流水线 vs 标准流水线
+模板矩阵和每种语言的说明见 [语言与开发模板](/docs/developer/applications/languages/)。
 
-| 类型 | 定义方式 | 触发方式 | 适用场景 |
-|------|----------|----------|----------|
-| **嵌入流水线** | PipelineRun + 模板参数 | 自动（从应用信息生成） | 标准应用，无需手动编辑 |
-| **标准流水线** | Pipeline CR | 手动/触发器 | 复杂流程、复用组件 |
+### 分支环境与发布
 
-详细对比请参阅：[流水线文档](/docs/developer/delivery/pipelines/#kdo流水线)
+- **分支环境** 把一个 Git 分支和一个环境绑定起来，并保存该分支在对应环境中使用的流水线与部署清单配置。
+- 在分支环境中可以执行 **运行流水线**、查看 **发布历史**、**访问工作负载**。
+- 发布历史中可按构建记录或手动指定版本进行回滚。回滚会更新目标环境的部署清单，并按配置触发部署。
 
----
+### 权限与环境范围
 
-## 应用生命周期管理
+项目成员默认可查看项目内所有环境，但能否操作取决于角色：
 
-创建应用后，你可以：
+- **项目管理员**：管理项目成员、环境和项目设置。
+- **运维**：可操作所有环境，包括自定义环境。
+- **开发者**：仅可操作 `dev` 开发环境。
+- **质量测试**：仅可操作 `test` 测试环境。
+- **查看**：只读查看。
 
-- **查看详情**：应用信息、URL、资源使用、事件日志
-- **分支流水线**：为不同分支配置构建与部署策略
-- **流水线运行**：查看历史执行记录、回滚、重新运行
-- **YAML 编辑**：直接修改应用定义（高级功能）
-
-详细操作请访问对应文档章节。
-
----
+如果没有目标环境的操作权限，创建应用、编辑分支环境、运行流水线或回滚等操作会被拒绝，请联系项目管理员调整成员角色。仅集群管理员可以创建或删除应用项目。
 
 ## 常见问题
 
-### Q: 应该选择哪种方式创建应用？
+### 应该选择 Git 应用、构建还是容器镜像？
 
-- **有源码 + 需要 CI/CD** → 使用 **[应用](/docs/developer/applications/git/)**
-- **部署社区组件（如数据库）** → 使用 **[Helm 应用](/docs/developer/applications/helm/)**
-- **只有镜像，无源码** → 使用 **[手动镜像](/docs/developer/applications/manual-image/)**
-- **有源码，只需简单构建** → 使用 **[镜像构建](/docs/developer/applications/image-builds/)**
+- 需要从仓库持续交付到多个环境：选择 **Git 应用**。
+- 只需要临时构建一个镜像，或已有独立的构建流程：选择 **构建**。
+- 镜像已经存在于镜像仓库：选择 **容器镜像 / 部署镜像**。
+- 需要部署完整的 Helm Chart：选择 **Helm 应用**。
 
-### Q: 如何修改流水线触发分支？
+### 构建成功后会自动部署吗？
 
-进入应用的 **分支流水线** 菜单，选择对应环境的分支进行编辑。支持图形化和 YAML 两种方式。
+**应用管理 → 构建** 中的 Shipwright `Build` 只负责生成和推送镜像，不会自动创建 Deployment 或 Service。需要把镜像用于工作负载时，可使用 **部署镜像**、更新现有工作负载，或改由 Git 应用的分支环境管理部署清单。
 
-### Q: 流水线失败怎么办？
+### 为什么创建应用时看不到某个语言或模板？
 
-查看 **[流水线运行](/docs/developer/delivery/pipelines/)** 记录，点击失败的运行查看详细日志。常见问题包括：
-- Dockerfile 语法错误
-- k8s 资源配置不合理
-- 镜像仓库认证失败
-- 资源配额不足
+开发模板由集群平台配置维护。控制台只显示当前已启用的语言、版本和模板；如果所需技术栈未出现，请联系平台管理员确认模板配置。
 
----
+### 分支环境中的流水线没有自动运行怎么办？
+
+检查仓库 Webhook 是否配置正确、触发分支是否与分支环境匹配、流水线是否启用自动触发，以及仓库访问凭据是否有读取权限。也可以在分支环境操作菜单中手动运行流水线，并到 **应用管理 → 流水线 → 流水线运行** 查看详情。
 
 ## 下一步
 
-- 了解 [开发者控制台概览](/docs/developer/overview/)
-- 学习 [工作负载管理](/docs/developer/workloads/)
-- 掌握 [网络与存储](/docs/developer/network-storage/)
-- 配置 [可观测性](/docs/observability/)
-
-如有疑问，请查阅 [管理员指南](/docs/admin/) 或联系平台运维团队。
+- 按步骤创建第一个应用：[创建应用](/docs/developer/applications/languages/create-application/)
+- 了解 Git 应用和分支环境：[Git 应用](/docs/developer/applications/git/)
+- 查看流水线与审批：[流水线](/docs/developer/delivery/pipelines/)
+- 管理部署后的工作负载：[工作负载](/docs/developer/workloads/)
+- 配置保密字典和配置映射：[配置](/docs/developer/configuration/)
+- 了解服务、路由和网络策略：[网络存储](/docs/developer/network-storage/)

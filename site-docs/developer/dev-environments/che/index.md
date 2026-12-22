@@ -5,7 +5,7 @@ sidebar_position: 2
 doc_type: explanation
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -76,7 +76,7 @@ Che Dashboard 提供以下核心页面，本手册按此组织：
 | [工作区管理](/docs/developer/dev-environments/che/workspace-management/) | `/workspaces` | 查看、启动、停止、删除、批量管理全部工作区 |
 | [打开 IDE 与工厂加载](/docs/developer/dev-environments/che/ide-loader/) | `/ide/...`、`/load-factory` | 启动工作区与加载进度，以及一键工厂创建 |
 | [备份与恢复](/docs/developer/dev-environments/che/backup-restore/) | `/restore-from-backup` | 从备份镜像恢复工作区（含跨集群迁移） |
-| [用户偏好设置](/docs/developer/dev-environments/che/user-preferences/) | `/user-preferences` | 配置容器注册表、Git 服务、SSH 密钥、Git 身份等 |
+| [用户偏好设置（Che User Preferences）](/docs/developer/dev-environments/che/user-preferences/) | `/user-preferences` | 配置容器注册表、Git 服务、SSH 密钥、Git 身份等（与 KDO 主控制台的“用户首选项”不是同一页面） |
 | [个人访问令牌](/docs/developer/dev-environments/tokens/) | `/user-preferences` | 配置 Git 访问令牌，克隆私有仓库与推送代码 |
 
 
@@ -90,11 +90,9 @@ Che Dashboard 提供以下核心页面，本手册按此组织：
 ## 快速开始
 
 1. 登录 KDO 平台 Web 控制台。
-2. 在控制台顶部导航中点击 **云开发环境** 入口，浏览器将自动打开 Che Dashboard，首次需要设置[个人访问令牌](/docs/developer/dev-environments/tokens/)。
+2. 在 KDO 控制台顶栏点击 **访问云开发环境** 入口，浏览器将自动打开 Che Dashboard；使用私有仓库前需要设置[个人访问令牌](/docs/developer/dev-environments/tokens/)。
 3. 首次启动一个 Workspace 需要 2-3 分钟（拉取开发镜像、初始化持久化存储），后续启动因镜像缓存会显著加快。
 4. 也可从 Git 应用列表直接加载代码到云开发环境，无需手动克隆。
-
-![access-che.png](imgs/access-che.webp)
 
 
 ## 从 Git 仓库应用访问
@@ -106,10 +104,7 @@ Che Dashboard 提供以下核心页面，本手册按此组织：
 :::
 
 1. 登录 KDO 平台 Web 控制台
-2. 进入某个 Git 仓库应用的详情页面，点击 **访问云开发环境**，即可把该应用直接加载到云开发环境
-
-![repo-che.png](imgs/repo-che.webp)
-
+2. 进入某个 Git 仓库应用的详情页面，点击 **访问云开发环境**，即可把该应用直接加载到云开发环境。
 
 ## 在 IDE 中开发
 
