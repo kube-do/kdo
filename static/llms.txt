@@ -7,32 +7,32 @@
 - [快速开始](https://docs.kube-do.cn/docs/quick-start/): 从 Git 仓库到第一次构建和部署。
 - [安装 KDO](https://docs.kube-do.cn/docs/install/): Linux 安装、已有 Kubernetes 接入和 OIDC 配置。
 - [安装 Kubernetes](https://docs.kube-do.cn/docs/install/kubernetes/): 使用 KubeKey 安装单节点或多节点集群。
-- [安装 Keycloak](https://docs.kube-do.cn/docs/install/keycloak/): 内置或外部 OIDC 身份源。
+- [安装 Keycloak](https://docs.kube-do.cn/docs/install/keycloak/): Keycloak 身份提供商（可选）；新安装默认使用 Casdoor + PostgreSQL。
 
 ## 开发指南
 
-- [开发者界面](https://docs.kube-do.cn/docs/developer/): 项目、环境、应用三层模型。
+- [开发者控制台](https://docs.kube-do.cn/docs/developer/): 项目、环境、应用三层模型。
 - [创建 Git 应用](https://docs.kube-do.cn/docs/developer/applications/git/): 从代码仓库创建应用并触发构建。
-- [语言应用](https://docs.kube-do.cn/docs/developer/applications/languages/): Go、Java、Node.js、Python、.NET 等语言模板。
+- [语言应用](https://docs.kube-do.cn/docs/developer/applications/languages/): Java、Node.js、Python、PHP、Golang、Nginx、Rust 等语言模板。
 - [Pipelines as Code](https://docs.kube-do.cn/docs/developer/delivery/pac/): Git 事件驱动的流水线。
 - [流水线](https://docs.kube-do.cn/docs/developer/delivery/pipelines/): 标准流水线、嵌入流水线、审批任务。
 - [工作负载](https://docs.kube-do.cn/docs/developer/workloads/): Pod、Deployment、StatefulSet、Job、CronJob、HPA。
-- [网络与存储](https://docs.kube-do.cn/docs/developer/network-storage/): Service、Ingress、PVC。
-- [终端与开发环境](https://docs.kube-do.cn/docs/developer/dev-environments/terminal/): CloudShell、LocalShell。
+- [网络存储](https://docs.kube-do.cn/docs/developer/network-storage/): Service、Ingress、PVC。
+- [终端与开发环境](https://docs.kube-do.cn/docs/developer/dev-environments/): 命令行终端、本地终端、云开发环境。
 
 ## 管理指南
 
-- [管理员概览](https://docs.kube-do.cn/docs/admin/overview/): 集群、命名空间、权限、存储和平台配置。
+- [管理员控制台](https://docs.kube-do.cn/docs/admin/overview/): 集群、命名空间、权限、存储和平台配置。
 - [集群](https://docs.kube-do.cn/docs/admin/clusters/): 节点和多集群管理。
 - [命名空间](https://docs.kube-do.cn/docs/admin/namespaces/): Namespace、ResourceQuota、LimitRange、AppProject、CRD。
-- [权限管理](https://docs.kube-do.cn/docs/admin/access-control/): RBAC、用户、Keycloak/OIDC。
-- [平台配置](https://docs.kube-do.cn/docs/admin/platform-config/): Console 配置、认证、镜像仓库、监控和证书。
+- [权限管理](https://docs.kube-do.cn/docs/admin/access-control/): RBAC、用户、Casdoor（默认）/Keycloak/外部 OIDC。
+- [平台配置](https://docs.kube-do.cn/docs/admin/platform-config/): Console 与 KDC 共享平台配置、身份认证、镜像仓库、监控和证书。
 - [存储](https://docs.kube-do.cn/docs/admin/storage/): PV、PVC、StorageClass、快照和扩容。
 - [证书](https://docs.kube-do.cn/docs/admin/maintenance/certificates/): KdcCertificate 自动签发和替换。
 
-## 可观测性
+## 观察
 
-- [观测平台](https://docs.kube-do.cn/docs/observability/): 监控、日志、事件和告警。
+- [观察](https://docs.kube-do.cn/docs/observability/): 监控、日志、事件和告警。
 - [监控](https://docs.kube-do.cn/docs/observability/monitoring/): Prometheus、Grafana 和告警规则。
 - [仪表盘](https://docs.kube-do.cn/docs/observability/dashboards/): 集群、项目和应用视图。
 - [告警配置](https://docs.kube-do.cn/docs/observability/alerting/): 路由、接收器、抑制和静默。

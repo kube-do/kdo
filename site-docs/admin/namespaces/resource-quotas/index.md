@@ -44,16 +44,16 @@ flowchart TD
     G --> H[定期统计 Pod 与 PVC 等对象]
     H --> I[配额状态写入 status.used]
     I --> J[控制台展示已用与上限]
-    K[修改或删除 ResourceQuota] --> L[仅影响新创建资源]
+    K[修改或删除 ResourceQuota] --> L[对后续创建和更新资源生效]
     L --> B
 ```
 
-配额是准入阶段的硬性检查，不会驱逐已经运行且超出新配额的资源；调整配额后应同步检查现有工作负载。
+配额是准入阶段的硬性检查，创建**和更新**命名空间范围内的资源都会经过配额校验，更新后超出配额同样可能被拒绝；调低配额不会驱逐已经运行且超出新配额的资源，但后续更新/重建可能失败，调整配额后应同步检查现有工作负载。
 
 ##  注意事项
 1. `ResourceQuota` 只能应用于[命名空间](/docs/admin/namespaces/)级别的资源，因此需要为每个目标命名空间单独配置。
 2. 如果你在命名空间中同时使用了 `LimitRange` 和 `ResourceQuota`，请确保它们之间的配置是一致且兼容的，以避免冲突。
-3. 当你删除 `ResourceQuota` 或修改其配置时，现有资源不受影响；只有新创建的资源会受到新的配额规则约束。
+3. 当你删除 `ResourceQuota` 或修改其配置时，现有资源不会被驱逐，但配额准入检查同时作用于新创建和更新资源；降低配额后，已有资源的后续更新也可能因超出新的 `hard` 上限而被拒绝。
 4. 配置合理的 `ResourceQuota` 需要考虑命名空间的实际需求和集群的整体资源情况，以平衡资源利用率和服务质量。
 
 ## 创建资源配额
@@ -84,6 +84,7 @@ spec:
     services: "10"
     configmaps: "20"
     secrets: "20"
+    count/deployments.apps: "10"
 ```
 
 ## 支持的配额项
@@ -92,7 +93,7 @@ spec:
 |------|------------|------|
 | 计算资源 | `requests.cpu`、`requests.memory`、`limits.cpu`、`limits.memory` | 限制所有容器请求和限制的总和 |
 | 存储资源 | `requests.storage`、`persistentvolumeclaims` | 限制 PVC 总容量和数量 |
-| 对象数量 | `pods`、`services`、`configmaps`、`secrets`、`deployments` | 限制命名空间内对象数量 |
+| 对象数量 | `pods`、`services`、`configmaps`、`secrets`、`count/deployments.apps` | 限制命名空间内对象数量；按 API 组限定时使用 `count/<资源>.<组>` 格式，例如 `count/deployments.apps` |
 | 扩展资源 | `requests.nvidia.com/gpu` 等 | 限制 GPU 等扩展资源 |
 
 不同 Kubernetes 版本支持的对象类型可能不同，可通过 `kubectl explain resourcequota` 查看当前集群的字段说明。
@@ -120,7 +121,7 @@ kubectl describe resourcequota demo-dev-quota -n demo-dev
 
 ### Q: 修改配额后，已有工作负载会被驱逐吗？
 
-不会。配额只在准入阶段检查新创建或更新的资源，不会驱逐已经运行且超出新配额的 Pod。
+不会驱逐已经运行且超出新配额的 Pod，但配额准入检查同时作用于创建和更新操作；降低配额后，已有工作负载的更新可能被拒绝，需按新配额调整。
 
 ### Q: 为什么配额显示已用，但看不到对应 Pod？
 

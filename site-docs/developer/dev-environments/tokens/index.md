@@ -1,6 +1,6 @@
 ---
 title: "个人访问令牌(Personal Access Tokens)"
-description: "Personal Access Tokens（个人访问令牌，简称 PAT）用于让 Eclipse Che 访问你的 Git 仓库，在 Che Dashboard 的 User Preferences 中配置；KDO 主控制台不提供独立的 PAT 菜单。"
+description: "Personal Access Tokens（个人访问令牌，简称 PAT）用于让 Eclipse Che 访问你的 Git 仓库，在云开发环境 Dashboard 的 User Preferences 中配置；KDO 主控制台不提供独立的 PAT 菜单。"
 sidebar_position: 3
 doc_type: explanation
 audience: [developer]
@@ -11,7 +11,7 @@ status: stable
 
 :::info
 
-Personal Access Tokens（个人访问令牌，简称 PAT）用于让 Eclipse Che 访问你的 Git 仓库。在克隆**私有仓库**、从 Git 仓库创建 Workspace 以及**推送代码**时，都需要配置 PAT（或由管理员配置 OAuth）。
+Personal Access Tokens（个人访问令牌，简称 PAT）用于让 Eclipse Che 访问你的 Git 仓库。在克隆**私有仓库**、从私有 Git 仓库创建 Workspace 以及**推送代码**时，通常需要配置 PAT，或由管理员为 Git 服务商配置 OAuth。
 
 :::
 
@@ -28,11 +28,11 @@ Personal Access Tokens（个人访问令牌，简称 PAT）用于让 Eclipse Che
 
 :::note
 
-如果管理员已为 Git 服务商配置了 OAuth，则无需配置 PAT；**未配置 OAuth 时，PAT 是唯一方式**。
+如果管理员已为 Git 服务商配置了 OAuth，则通常无需再配置 PAT；**未配置 OAuth 时，需要为私有仓库配置 PAT 或具备对应仓库访问权限的凭据**。
 
 :::
 
-![pat.png](imgs/pat.webp)
+![pat.webp](imgs/pat.webp)
 
 ## 工作流程
 
@@ -71,7 +71,9 @@ PAT 支持以下 Git 服务商（默认 GitHub）：
 以 GitHub 为例（其他服务商类似）：
 
 1. 登录 GitHub，进入 **Settings → Developer settings → Personal access tokens**
-2. 点击 **Generate new token**，选择需要的仓库权限（`repo` 读写权限，若需推送请勾选 `workflow`）
+2. 点击 **Generate new token**，选择需要的仓库权限：
+   - Classic token：仓库读写（克隆、提交、推送）勾选 `repo` 即可；只有需要修改 `.github/workflows` 工作流文件时才额外勾选 `workflow`
+   - Fine-grained token：至少授予仓库 Contents 的读取/写入权限，用于修改 Actions 工作流时再额外授予 Workflows 权限
 3. 生成后**立即复制并保存**令牌（离开页面后将无法再次查看完整值）
 
 :::warning
@@ -82,10 +84,10 @@ PAT 支持以下 Git 服务商（默认 GitHub）：
 
 ### 2. 在 User Preferences 中配置
 
-1. 打开 Che Dashboard → **用户菜单 → User Preferences** → **Personal Access Tokens** Tab
+1. 打开 云开发环境 Dashboard → **用户菜单 → User Preferences** → **Personal Access Tokens** Tab
 2. 点击 **添加令牌**，填写以下字段：
 
-![add-pat.png](imgs/add-pat.webp)
+![add-pat.webp](imgs/add-pat.webp)
 
 | 字段 | 说明 |
 |------|------|
@@ -125,7 +127,7 @@ Che 服务器和 DevWorkspace Operator 根据这些标签识别令牌，并在�
 - **视为密码保管**：PAT 等同于密码，泄露后他人可访问你的仓库。切勿提交到代码仓库或分享
 - **最小权限**：只授予所需的最小权限（如只读克隆则无需 `workflow` 权限），使用后及时吊销
 - **定期轮换**：建议定期更换令牌；发现泄露应立即在 Git 服务商处吊销，并在 User Preferences 中删除对应配置
-- **令牌过期**：GitHub / GitLab 的令牌支持设置有效期，建议设置合理的过期时间
+- **令牌过期**：GitHub、GitLab 等服务商支持为令牌设置有效期时，建议设置合理的过期时间
 
 :::
 

@@ -44,9 +44,9 @@ status: stable
 
 ## 私有仓库支持
 
-Pipelines as Code 通过在目标命名空间中创建或更新 Secret 来支持私有仓库。`git-clone` 任务使用此 token 克隆私有仓库。
+Pipelines as Code 通过在目标命名空间中创建或更新 Secret 来支持私有仓库。`git-clone` 任务通过 `basic-auth` 工作区使用此 Secret 克隆私有仓库；Secret 中还包含 `.gitconfig`、`.git-credentials` 和原始 `git-provider-token`。
 
-**自动创建的 Secret 格式**：`pac-gitauth-<REPOSITORY_OWNER>-<REPOSITORY_NAME>-<RANDOM_STRING>`
+**自动创建的 Secret 格式**：`pac-gitauth-<RANDOM_STRING>`（Secret 随 PipelineRun 的 ownerRef 生命周期自动清理）
 
 **在 PipelineRun 中引用 Secret**：
 
@@ -84,4 +84,4 @@ spec:
           workspace: basic-auth
 ```
 
-**控制自动 Secret 创建**：通过 `secret-auto-create` 参数控制（在 `TektonConfig` CR 的 `pipelinesAsCode.settings` 中）。
+**控制自动 Secret 创建**：通过 `pipelines-as-code` ConfigMap 中的 `secret-auto-create` 控制（在 `pipelines-as-code` 命名空间中）。

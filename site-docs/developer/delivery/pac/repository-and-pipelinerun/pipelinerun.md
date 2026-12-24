@@ -36,7 +36,7 @@ metadata:
     # 目标分支为 main 或 release
     pipelinesascode.tekton.dev/on-target-branch: "[main, release]"
     # 仅当 src/** 路径有变更时触发
-    pipelinesascode.tekton.dev/on-path-changed: "[src/**]"
+    pipelinesascode.tekton.dev/on-path-change: "[src/**]"
     # 自动取消进行中的相同 PR 的流水线
     pipelinesascode.tekton.dev/cancel-in-progress: "true"
 spec:
@@ -46,7 +46,14 @@ spec:
     tasks:
       - name: fetch-repo
         taskRef:
-          - name: git-clone
+          resolver: cluster
+          params:
+            - name: kind
+              value: task
+            - name: namespace
+              value: kubedo
+            - name: name
+              value: git-clone
         params:
           - name: url
             value: "{{ repo_url }}"
@@ -77,7 +84,7 @@ spec:
 | `pipelinesascode.tekton.dev/task` | 引用集群内预置的 `git-clone` Task |
 | `pipelinesascode.tekton.dev/on-event` | 匹配 pull request（或 merge request）事件 |
 | `pipelinesascode.tekton.dev/on-target-branch` | 指定 PR 目标为 `main` 或 `release` 分支时触发 |
-| `pipelinesascode.tekton.dev/on-path-changed` | 仅在 `src` 目录下的文件有变更时触发 |
+| `pipelinesascode.tekton.dev/on-path-change` | 仅在 `src` 目录下的文件有变更时触发 |
 | `pipelinesascode.tekton.dev/cancel-in-progress` | 同一 PR 重新触发时取消先前运行 |
 
 ## 动态变量
@@ -131,13 +138,13 @@ spec:
             value: "git-provider-token"
 ```
 
-> GitHub App 生成的安装 token 有效期为 8 小时，作用域为发起事件的仓库。
+> GitHub App 生成的安装 token 有效期通常为 1 小时，默认作用域限定为发起事件的仓库；排队等待较久时 Pipelines as Code 会在运行前检查并刷新即将过期的 token。
 
 ## 解析器注解
 
 Pipelines as Code 解析器注解用于引用 `Task` 和 `Pipeline` CR 定义。解析器从注解中指定的位置获取定义，并自动将其包含到生成的 `PipelineRun` CR 中。
 
-> **注意**：KDO 的构建 Task 由平台预置在 `kubedo` 命名空间（如 `git-clone`、`buildah`、`maven`、`gitops-writeback`）。推荐用 `resolver: cluster` 或 Repository 的 `pipelinesascode.tekton.dev/task` 注解引用，不依赖公网 Tekton Hub / Artifact Hub。
+> **注意**：KDO 的构建 Task 由平台预置在 `kubedo` 命名空间（如 `git-clone`、`buildah`、`maven`、`gitops-writeback`），在 PipelineRun 中推荐用 `taskRef` 的 `resolver: cluster`（参数 `kind: task`、`namespace: kubedo`、`name: <Task 名>`）引用，不依赖公网 Tekton Hub / Artifact Hub。`pipelinesascode.tekton.dev/task` 注解也可用，但无版本/URL 的任务名会从 Hub 获取；引用平台预置 Task 时应给出完整集群内引用或使用 cluster resolver。
 
 ### 远程任务注解
 
@@ -256,9 +263,9 @@ metadata:
 ```
 
 **评论作者要求**（必须满足以下之一）：
-1. 仓库所有者
-2. 仓库协作者
-3. 组织公开成员
+1. 仓库所有者或协作者
+2. 组织公开或私有成员
+3. 对仓库分支有 push 权限的用户
 4. `OWNERS` 文件中 `approvers` 或 `reviewers` 部分列出的用户
 
 **关于 OWNERS 文件**：
@@ -337,7 +344,7 @@ kind: PipelineRun
 metadata:
   name: pipeline-pkg-or-cli
   annotations:
-    pipelinesascode.tekton.dev/on-path-changed: "[pkg/*, cli/**]"
+    pipelinesascode.tekton.dev/on-path-change: "[pkg/*, cli/**]"
 ```
 
 - `*` — 目录中任意文件
@@ -353,8 +360,8 @@ kind: PipelineRun
 metadata:
   name: pipeline-docs-not-generated
   annotations:
-    pipelinesascode.tekton.dev/on-path-changed: "[docs/**]"
-    pipelinesascode.tekton.dev/on-path-changed-ignore: "[docs/generated/**]"
+    pipelinesascode.tekton.dev/on-path-change: "[docs/**]"
+    pipelinesascode.tekton.dev/on-path-change-ignore: "[docs/generated/**]"
 ```
 
 结合分支和目标事件的排除示例：
@@ -367,7 +374,7 @@ metadata:
   annotations:
     pipelinesascode.tekton.dev/on-target-branch: "[main]"
     pipelinesascode.tekton.dev/on-event: "[pull_request]"
-    pipelinesascode.tekton.dev/on-path-changed-ignore: "[docs/**]"
+    pipelinesascode.tekton.dev/on-path-change-ignore: "[docs/**]"
 ```
 
 ### 按 PR 标签匹配（技术预览）

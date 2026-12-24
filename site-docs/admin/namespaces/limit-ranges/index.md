@@ -28,20 +28,20 @@ status: stable
 
 ```mermaid
 flowchart TD
-    A[提交 Pod 或容器定义] --> B[准入控制器读取 LimitRange]
+    A[提交 Pod 或容器定义] --> B[LimitRanger 准入插件读取 LimitRange]
     B --> C{是否显式设置 requests 与 limits}
-    C -->|否| D[注入 defaultRequest 与 default]
+    C -->|否| D[为 Container 注入 defaultRequest 与 default]
     C -->|是| E[保留显式值]
     D --> F{是否满足 min 与 max}
     E --> F
     F -->|否| G[拒绝创建并返回原因]
-    F -->|是| H{limits 与 requests 比例是否超过 maxRatio}
-    H -->|否| G
-    H -->|是| I[通过准入并创建 Pod]
+    F -->|是| H{limits 与 requests 比例是否超过 maxLimitRequestRatio}
+    H -->|是| G
+    H -->|否| I[通过准入并创建 Pod]
     I --> J[已运行 Pod 不受后续修改影响]
 ```
 
-LimitRange 只在新 Pod 创建时参与校验与默认值注入；修改 LimitRange 不会回溯调整已经运行的 Pod。
+LimitRange 由 **LimitRanger** 准入插件在 Pod 创建时参与校验与默认值注入；修改 LimitRange 不会回溯调整已经运行的 Pod。`default` 和 `defaultRequest` 只对 `type: Container` 生效。
 
 ---
 
@@ -62,7 +62,7 @@ LimitRange 只在新 Pod 创建时参与校验与默认值注入；修改 LimitR
 | **最大请求** | requests 不能超过此值 | CPU: `2000m`, Memory: `4Gi` |
 | **最小限制** | limits 不能低于此值 | CPU: `100m`, Memory: `128Mi` |
 | **最大限制** | limits 不能超过此值 | CPU: `4000m`, Memory: `8Gi` |
-| **最大请求/限制比** | limits/requests 最大比例 | `4`（limits 不超过 requests 的 4 倍）|
+| **最大请求/限制比（`maxLimitRequestRatio`）** | limits/requests 最大比例 | `4`（limits 不超过 requests 的 4 倍）|
 
 5. 保存后，在列表确认 LimitRange 已创建
 
@@ -84,10 +84,10 @@ metadata:
   namespace: development
 spec:
   limits:
-  - default:  # 默认 limits（如果未指定）
+  - default:  # 默认 limits（仅对 type: Container 生效）
       cpu: "500m"
       memory: "512Mi"
-    defaultRequest:  # 默认 requests（如果未指定）
+    defaultRequest:  # 默认 requests（仅对 type: Container 生效）
       cpu: "100m"
       memory: "128Mi"
     min:  # 最小允许值
@@ -96,24 +96,26 @@ spec:
     max:  # 最大允许值
       cpu: "2000m"
       memory: "4Gi"
-    maxRatio:  # limits/requests 最大比例
-      cpu: 4
-      memory: 4
+    maxLimitRequestRatio:  # limits/requests 最大比例
+      cpu: "4"
+      memory: "4"
     type: Container  # 作用于 Container
-  - default:  # Pod 级别的默认（可选）
-      cpu: "500m"
-      memory: "512Mi"
-    defaultRequest:
+  - min:  # Pod 级别约束（不支持 default/defaultRequest）
       cpu: "100m"
       memory: "128Mi"
+    max:
+      cpu: "4000m"
+      memory: "8Gi"
     type: Pod
 ```
 
+> `default` 和 `defaultRequest` 只对 `type: Container` 生效；`type: Pod` 不使用这两个默认值字段，只参与 `min` / `max` 等约束校验。
+
 ### 生效时机
 
-- **新创建的资源**：LimitRange 只对新创建的 Pod/Container 生效
+- **新创建的资源**：LimitRange 由 LimitRanger 准入插件在 Pod 创建时生效，只对新创建的 Pod/Container 生效
 - **已存在资源**：不受影响（需重启或重新创建）
-- **默认值填充**：当 Pod spec 缺失 requests/limits 时，Kubelet 自动注入默认值
+- **默认值填充**：当 Container 未显式设置 requests/limits 时，LimitRanger 准入插件在准入阶段注入 `defaultRequest` / `default`（仅 `type: Container`）
 
 ---
 
@@ -121,7 +123,7 @@ spec:
 
 ### 1. default / defaultRequest
 
-如果用户未明确指定，自动填充的值：
+如果用户未明确指定且 LimitRange 中存在 `type: Container` 的 `default` / `defaultRequest`，LimitRanger 准入插件会在创建 Pod 时自动填充。`type: Pod` 的默认值字段不生效。
 
 ```yaml
 # 用户写的 Pod（未指定资源）
@@ -159,12 +161,13 @@ max:
 
 如果 Pod 设置 `cpu: 10m`，会被拒绝（低于 min）；设置 `cpu: 5000m` 也会被拒绝（超过 max）。
 
-### 3. maxRatio
+### 3. maxLimitRequestRatio
 
-`limits / requests` 的最大比例，防止设置过于悬殊（如 requests 1m，limits 1000m）。
+`limits / requests` 的最大比例（字段名为 `maxLimitRequestRatio`），防止设置过于悬殊（如 requests 1m，limits 1000m）。
 
 ```yaml
-maxRatio: 4  # limits 不能超过 requests 的 4 倍
+maxLimitRequestRatio:
+  cpu: "4"  # limits 不能超过 requests 的 4 倍
 ```
 
 如果 Pod 设置 `requests.cpu=100m, limits.cpu=500m` → 比例 5 → 被拒绝。
@@ -179,7 +182,7 @@ maxRatio: 4  # limits 不能超过 requests 的 4 倍
   - `dev`：宽松（默认值小，上限高）
   - `prod`：严格（默认值合理，上限合理）
 - 🎯 **默认值合理**：defaultRequest 应接近应用实际需求，避免浪费
-- 🎯 **maxRatio 适中**：4-10 之间，避免过度超售导致 QoS 劣化
+- 🎯 **maxLimitRequestRatio 适中**：4-10 之间，避免过度超售导致 QoS 劣化
 
 ### 配合 ResourceQuota
 
@@ -209,7 +212,7 @@ LimitRange 约束单个容器，ResourceQuota 约束整个命名空间：
 检查错误信息：
 - `exceeded limit`：limits 超过 max
 - `less than min`：requests 低于 min
-- `ratio`：maxRatio 超限
+- `ratio`：`maxLimitRequestRatio` 超限
 
 修改 Pod spec 使其满足 LimitRange 约束，或调整 LimitRange 本身。
 
@@ -223,7 +226,7 @@ LimitRange 约束单个容器，ResourceQuota 约束整个命名空间：
 
 ### Q: LimitRange 和 ResourceQuota 冲突？
 
-不会冲突，它们是 complementary：
+不会冲突，它们互为补充（互补）：
 - LimitRange：单个容器/ Pod 的边界
 - ResourceQuota：命名空间总资源上限
 
@@ -234,6 +237,6 @@ LimitRange 约束单个容器，ResourceQuota 约束整个命名空间：
 ## 相关链接
 
 - [Kubernetes LimitRange 官方文档](https://kubernetes.io/docs/concepts/policy/limit-range/)
-- [Kubernetes ResourceQuota](/docs/admin/namespaces/resource-quotas/)
+- [资源配额（ResourceQuota）](/docs/admin/namespaces/resource-quotas/)
 - [Kubernetes 资源管理](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
-- [AppProject 自动配额](/docs/admin/namespaces/appprojects/)
+- [应用项目（AppProject）](/docs/admin/namespaces/appprojects/)：项目与环境资源配额说明

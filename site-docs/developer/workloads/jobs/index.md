@@ -17,21 +17,24 @@ status: stable
 
 *图：工作负载 → 作业 页面与“创建 作业”入口（示例环境暂未创建作业）。*
 
-## 创建作业
+## 创建作业（YAML）
 
 1. 进入目标项目和环境。
 2. 打开左侧 **工作负载 → 作业**。
-3. 点击 **创建 作业**。
-4. 填写名称、并行数、完成数、容器镜像、命令和参数等配置。
-5. 保存后等待作业运行完成。
+3. 点击 **创建 作业**，会直接进入 YAML 编辑器（当前没有 `jobs/~new/form` 表单页面）。
+4. 在 YAML 中填写 Job 资源并保存，等待作业运行完成。
 
-| 字段 | 说明 |
+创建作业时需要以 YAML 字段配置以下内容：
+
+| YAML 字段 | 说明 |
 |---|---|
-| 名称 | 作业名称 |
-| 并行数（parallelism） | 同时运行的容器组上限 |
-| 完成数（completions） | 需要成功完成的容器组数量 |
-| 重启策略 | 失败后是否重启容器组 |
-| 容器配置 | 镜像、命令、参数、环境变量和资源限制 |
+| `metadata.name` | 作业名称 |
+| `spec.parallelism` | 同时运行的容器组上限（并行数） |
+| `spec.completions` | 需要成功完成的容器组数量（完成数） |
+| `spec.backoffLimit` | 失败重试次数上限 |
+| `spec.activeDeadlineSeconds` | 作业最长运行时间 |
+| `spec.template.spec.restartPolicy` | 重启策略，常见为 `Never` 或 `OnFailure` |
+| `spec.template.spec.containers` | 容器名称、镜像、`command`、`args`、环境变量和 `resources` 等容器配置 |
 
 ## 查看作业
 
@@ -41,10 +44,10 @@ status: stable
 
 ## 关键配置
 
-- `backoffLimit`：失败重试次数上限。
+- `backoffLimit`：失败重试次数上限，避免无限重试。
 - `activeDeadlineSeconds`：作业最长运行时间，避免卡死。
 - `restartPolicy`：常见为 `Never` 或 `OnFailure`。
-- 并行作业可设置 `parallelism` 和 `completions`，需要自定义队列时可配合 completionMode 使用。
+- 并行作业可设置 `parallelism` 和 `completions`，需要自定义队列时可配合 `completionMode` 使用。
 
 ## 常见问题
 

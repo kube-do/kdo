@@ -61,7 +61,9 @@ flowchart TD
 | `description` | string | 集群描述 |
 | `apiServerURL` | string | API Server 访问地址 |
 | `clusterMeteringURL` | string | 监控地址（Thanos / Prometheus） |
+| `clusterMeteringAuth` | object | 访问 `clusterMeteringURL` 的认证配置；未配置时匿名访问。`type` 目前仅支持 `basic`，`secretRef.namespace` 只能是 `kubedo-system`，`secretRef.name` 指向包含 `username`、`password` 键的 Secret |
 | `clusterAlertManagerURL` | string | AlertManager 告警地址 |
+| `clusterAlertManagerAuth` | object | 访问 `clusterAlertManagerURL` 的认证配置，结构与 `clusterMeteringAuth` 相同；未配置时匿名访问 |
 | `clusterLoggingURL` | string | 日志服务地址（LokiStack Gateway） |
 | `defaultDomain` | string | Ingress 默认域名后缀 |
 | `registryURL` | string | 镜像仓库（Harbor）地址 |
@@ -91,7 +93,17 @@ spec:
   description: 生产工作负载集群
   apiServerURL: https://10.255.0.225:6443
   clusterMeteringURL: http://pm.example.com
+  clusterMeteringAuth:
+    type: basic
+    secretRef:
+      namespace: kubedo-system
+      name: monitoring-auth
   clusterAlertManagerURL: http://am.example.com
+  clusterAlertManagerAuth:
+    type: basic
+    secretRef:
+      namespace: kubedo-system
+      name: monitoring-auth
   clusterLoggingURL: http://logging-gateway.example.com/
   defaultDomain: example.com
   registryURL: https://hub.example.com
@@ -143,18 +155,20 @@ KDC Controller **每 5 分钟**探测一次各组件 URL，并把结果写入 `s
 
 ### 添加集群
 
-点击 **添加集群**，填写集群名称、显示名称、说明、API 服务器 URL、监控 URL、日志 URL、默认域名、镜像仓库 URL 和 kubeconfig 等信息后保存。页面会展示校验、添加和取消操作。保存前后端会先执行校验：
+点击 **添加集群** 会打开模态框，填写集群名称、显示名称、说明、API 服务器 URL、监控 URL、Metering 认证 Secret、Alertmanager URL、Alertmanager 认证 Secret、日志 URL、默认域名、镜像仓库 URL、kubeconfig 和是否跳过 TLS 校验等信息后保存。Metering/Alertmanager 认证 Secret 位于 `kubedo-system` 命名空间，Secret 需包含 `username` 和 `password` 键，可留空表示匿名访问，也可在弹窗内点击 **Create Basic Auth Secret** 创建。页面会展示校验、添加和取消操作。保存前后端会先执行校验：
 
 - kubeconfig 可解析、可连接、可访问目标集群；
+- **填写的 API Server URL 必须与 kubeconfig 中的 `server` 地址一致**，不一致会直接阻断保存，避免凭据被转发到非预期地址；
 - kubeconfig 必须具备**集群管理员权限**（对 namespaces、serviceaccounts、secrets、rolebindings、clusterrolebindings 等具备创建/删除权限）；
 - 目标集群 OIDC 参数必须与主集群**保持一致**（issuerURL、clientID）；
-- 客户端证书不足 30 天、TLS 跳过校验、API Server 与 kubeconfig 不一致等会给出警告。
+- 客户端证书不足 30 天、TLS 跳过校验等会给出警告；
+- 目标集群不是内网地址时还会跳过当前用户令牌校验并给出警告。
 
 校验不通过会阻止创建/更新，并在弹窗中展示原因。
 
 ![添加集群表单](imgs/add-cluster.webp)
 
-*图：添加集群抽屉，可填写集群基本信息、各组件 URL 和 kubeconfig。*
+*图：添加集群模态框，可填写集群基本信息、监控与认证、各组件 URL 和 kubeconfig。*
 
 ### 集群详情
 
@@ -183,15 +197,17 @@ KDC Controller **每 5 分钟**探测一次各组件 URL，并把结果写入 `s
 
 ## 删除与清理
 
-`Cluster` 带有 finalizer `kube-do.cn/cluster-cleanup`。删除时 KDC 会：
+`Cluster` 带有 finalizer `kube-do.cn/cluster-cleanup`。删除时 KDC 按以下顺序清理：
 
-1. 清理目标集群上由 KDO 创建的资源（AppEnv 命名空间、deployer ServiceAccount/Token、RoleBinding 等）；
-2. 删除各项目命名空间中受限 kubeconfig 的对应 key；
-3. 最后删除 `kubedo-system/cluster-kubeconfigs` 中的管理员 kubeconfig key。
+1. 仅在目标集群移除 KDO 创建的部署身份：删除各环境命名空间中的 `kdc-deployer` RoleBinding，以及各项目同名命名空间中的 `kdc-deployer` ServiceAccount 和 token Secret。**不会删除 AppEnv 命名空间及其中的工作负载、存储或其他资源**；
+2. 远端清理成功后，删除管理集群 `kubedo-system/cluster-kubeconfigs` 中该集群的管理员 kubeconfig key；
+3. 删除各项目命名空间中 `cluster-kubeconfigs` Secret 内该集群的受限 kubeconfig key，并刷新集群连接缓存。
+
+如果远端清理失败，finalizer 会保留并在后续重试，此时不会删除管理员 kubeconfig。
 
 :::warning
 
-删除集群前**不要手动删除** `kubedo-system/cluster-kubeconfigs` 中该集群的管理员 kubeconfig，否则 finalizer 无法连接目标集群完成清理。该 key 由 KDC 在清理完成后自动删除。
+删除集群前**不要手动删除** `kubedo-system/cluster-kubeconfigs` 中该集群的管理员 kubeconfig，否则 finalizer 无法连接目标集群完成清理。该 key 由 KDC 在远端清理完成后自动删除。
 
 :::
 

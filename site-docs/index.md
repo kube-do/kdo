@@ -5,11 +5,11 @@ sidebar_position: 0
 doc_type: explanation
 audience: [developer, admin]
 owner: docs-team
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-KDO 是面向云原生应用开发与运维的一站式平台。
+KDO 是面向云原生应用开发与运维的一站式平台。当前默认身份与数据组件为 Casdoor 和 PostgreSQL，Keycloak 作为可选身份提供商保留。
 
 ## 按角色进入
 

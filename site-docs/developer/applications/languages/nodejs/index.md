@@ -1,6 +1,6 @@
 ---
 title: "Node.js 项目部署"
-description: "在 KDO 中通过 Node.js 22 开发模板（express、nextjs、vue）创建和部署 Node.js 应用。"
+description: "在 KDO 中通过 Node.js 开发模板创建和部署 Node.js 应用。"
 sidebar_position: 5
 doc_type: explanation
 audience: [developer]
@@ -11,24 +11,16 @@ status: stable
 
 ## 概述
 
-KDO 当前提供 Node.js 22 开发模板，覆盖 `express`、`nextjs` 和 `vue` 三类常用项目。创建 Git 应用时选择对应语言、版本和模板后，平台会生成适配该框架的示例代码、Dockerfile、部署清单和分支环境流水线。
+KDO 通过 Node.js 开发模板创建和部署 Node.js 应用，常见模板包括 `express`、`nextjs` 和 `vue`。创建 Git 应用时选择对应语言、版本和模板后，平台会生成适配该框架的示例代码、Dockerfile、部署清单和分支环境流水线。
 
-旧版本文档中列出的 Node.js 12、14、16、18、20 已不在当前模板列表中；创建应用请以控制台的 Node.js 22 为准。
+## 版本与模板选择
 
-## 可选版本与模板
-
-| 开发语言 | 开发版本 | 开发模板 | 典型场景 |
-|---|---|---|---|
-| Node.js | 22 | `express` | Node.js 后端 API 服务 |
-| Node.js | 22 | `nextjs` | Next.js 全栈/SSR 应用 |
-| Node.js | 22 | `vue` | Vue 前端静态站点 |
-
-项目若依赖其他 Node.js 版本，需先与平台管理员确认模板配置；不要照旧文档在表单中填写不存在的版本。
+可用版本和开发模板统一见[语言与开发模板](/docs/developer/applications/languages/)矩阵，并由集群开发模板 ConfigMap 动态提供；请以创建表单的实际下拉为准。
 
 ## 创建与配置
 
 1. 按 [创建并运行语言应用](/docs/developer/applications/languages/create-application/) 进入 **添加Git应用**。
-2. 开发语言选择 **Node.js**，开发版本选择 **22**，开发模板按项目选择 `express`、`nextjs` 或 `vue`。
+2. 开发语言选择 **Node.js**，开发版本和开发模板按当前下拉选择（模板如 `express`、`nextjs` 或 `vue`）。
 3. 填写 **应用端口**：
    - Express 应用通常为 `3000`，以 `app.listen` 或 `PORT` 环境变量实际值为准；
    - Next.js 应用通常为 `3000`，生产环境以 `next start` 或自定义启动命令为准；
@@ -50,7 +42,7 @@ KDO 当前提供 Node.js 22 开发模板，覆盖 `express`、`nextjs` 和 `vue`
 
 ### 如何选择 Node.js 版本？
 
-当前控制台只提供 Node.js 22。如果项目锁定旧版本，需要升级依赖和构建脚本，或联系平台管理员确认是否已提供其他模板。
+可选版本以当前控制台的开发版本下拉为准，由集群模板 ConfigMap 决定。如果项目锁定其他版本，需要升级依赖和构建脚本，或联系平台管理员确认模板配置。
 
 ### 依赖安装失败或构建很慢？
 

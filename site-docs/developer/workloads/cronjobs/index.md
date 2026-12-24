@@ -21,24 +21,36 @@ status: stable
 
 1. 进入目标项目和环境。
 2. 打开左侧 **工作负载 → 定时任务**。
-3. 点击 **创建 定时任务**。
-4. 填写名称、Cron 表达式、时区和容器任务配置。
+3. 点击 **创建 定时任务**，表单默认处于表单视图，也可切换到 YAML 视图。
+4. 填写名称、**调度表达式（Schedule，标准五段 Cron）**、是否挂起（Suspend）、并发策略、启动截止时间、成功/失败历史保留数量以及 Job 模板参数（完成数、并行数、`backoffLimit`、`activeDeadlineSeconds`、`ttlSecondsAfterFinished`、重启策略）和容器配置（容器名称、镜像、命令、参数）、标签和注解。
 5. 保存后查看调度状态和最近创建的作业。
 
-| 字段 | 说明 |
+:::note 时区
+
+当前定时任务表单**没有时区输入项**。如需指定时区，请在保存后的定时任务 YAML 中设置 `spec.timeZone`（如 `Asia/Shanghai` 或 `UTC`）；未设置时按集群控制器的默认时区解释 Cron 表达式。
+
+:::
+
+| 表单字段 | 对应 YAML / 说明 |
 |---|---|
-| 调度表达式 | 标准五段 Cron 表达式 |
-| 时区 | 按 CronJob 时区设置解释表达式 |
-| 并发策略 | Allow、Forbid 或 Replace |
-| 历史保留 | 保留成功/失败作业数量 |
-| 容器配置 | 镜像、命令、参数和环境变量 |
+| 名称 | `metadata.name` |
+| Schedule（调度表达式） | `spec.schedule`，标准五段 Cron 表达式 |
+| Suspend | `spec.suspend`，勾选后暂停调度 |
+| 并发策略 | `spec.concurrencyPolicy`：`Allow`、`Forbid` 或 `Replace` |
+| Starting deadline seconds | `spec.startingDeadlineSeconds` |
+| Successful / Failed jobs history limit | `spec.successfulJobsHistoryLimit` / `spec.failedJobsHistoryLimit` |
+| Completions / Parallelism / Backoff limit | `spec.jobTemplate.spec.completions` / `parallelism` / `backoffLimit` |
+| Active deadline seconds / TTL seconds after finished | `spec.jobTemplate.spec.activeDeadlineSeconds` / `ttlSecondsAfterFinished` |
+| Restart policy | `spec.jobTemplate.spec.template.spec.restartPolicy` |
+| 容器名称 / 镜像 / Command / Args | `spec.jobTemplate.spec.template.spec.containers` 中的容器配置 |
+| 时区（无表单字段） | 需在 YAML 设置 `spec.timeZone` |
 
 ## 常用操作
 
 - 在列表查看下次调度时间和最近运行状态。
 - 在详情页查看关联的作业及日志。
-- 需要立即执行时，可在控制台或通过对应用例手动触发一次作业。
-- 不再需要定时调度时可暂停或删除定时任务。
+- 需要立即执行时，在定时任务操作菜单中选择 **启动作业**，控制台会立即创建一个附属 Job 并跳转到该 Job 详情；也可将 `suspend` 设为 true 暂停调度。
+- 不再需要定时调度时可删除定时任务。
 
 ## 最佳实践
 
@@ -51,7 +63,7 @@ status: stable
 
 ### Q: 定时任务没有按时执行？
 
-检查 Cron 表达式、时区、暂停状态和集群调度时间。
+检查 Cron 表达式、YAML 中的 `spec.timeZone`、暂停（suspend）状态和集群调度时间。
 
 ### Q: 任务执行时间超过调度周期？
 

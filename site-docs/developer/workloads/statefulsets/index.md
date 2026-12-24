@@ -17,13 +17,20 @@ status: stable
 
 *图：工作负载 → 有状态 页面与“创建 有状态应用”入口（示例环境暂未创建有状态应用）。*
 
+:::note 控制台文案问题
+
+当前中文界面中，StatefulSet 的列表/详情/导航部分文案被翻译为 **“有状态级”**（应为“有状态应用”）。看到“有状态级”即对应本页的 StatefulSet；左侧菜单的 **有状态** 与之相同。
+
+:::
+
 ## 创建有状态应用
 
 1. 进入目标项目和环境。
 2. 打开左侧 **工作负载 → 有状态**。
-3. 点击创建有状态应用入口，填写名称、副本数、服务名称、镜像和存储配置。
-4. 按需配置存储卷模板或挂载已有持久性卷声明。
-5. 保存后等待副本按顺序就绪。
+3. 点击 **创建 有状态应用**，填写名称、副本数、更新策略、容器镜像、环境变量等配置。
+4. 在 **Volume Claim Templates（卷申请模板）** 区域按需添加存储卷模板（名称、StorageClass、访问模式、容量和单位）。创建表单只支持生成 `volumeClaimTemplates`，不能直接选择或挂载已有的 PVC。
+5. 如需挂载已有 PVC，请先创建 StatefulSet，然后在详情/操作菜单中使用 **添加存储**（StatefulSet 属于支持添加存储的工作负载类型），或编辑 StatefulSet YAML 的 `spec.template.spec.volumes`/`volumeMounts`。
+6. 保存后等待副本按顺序就绪。
 
 ## 关键特性
 
@@ -45,6 +52,7 @@ flowchart LR
 - 每个副本按名称和序号匹配存储卷。
 - 通过服务或 Headless Service 访问副本。
 - 删除 StatefulSet 不一定会删除关联 PVC，清理时需单独确认。
+- 当前控制台 HPA 表单仅支持 Deployment/DeploymentConfig，不支持 StatefulSet（有状态应用）；StatefulSet 可通过 **编辑 Pod 数 / 编辑容器组数量** 手动调整副本。
 
 ## 更新与扩缩容
 

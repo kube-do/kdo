@@ -1,6 +1,6 @@
 ---
 title: "日志(Logging)"
-description: "应用日志可以让你了解应用内部的运行状况。日志对调试问题和监控集群活动非常有用。 大部分现代化应用都有某种日志记录机制。同样地，容器引擎也被设计成支持日志记录。 针对容器化应用，最简单且最广泛采用的日志记录方式就是写入标准输出和标准错误流。"
+description: "KDO 日志能力通过 Vector 采集容器与系统日志并转发到 LokiStack/Loki，可在 观察 → 聚合日志 或 Grafana 中检索和分析。"
 sidebar_position: 4
 doc_type: explanation
 audience: [admin, developer]
@@ -11,201 +11,163 @@ status: stable
 
 ## 介绍
 
-:::note
+应用日志可以让你了解应用内部的运行状况，对调试问题、监控集群活动和故障排查非常有用。容器化应用最常见、最推荐的日志方式是写入标准输出（stdout）和标准错误（stderr），再由集群日志采集组件统一收集。
 
-应用日志可以让你了解应用内部的运行状况。日志对调试问题和监控集群活动非常有用。 
-大部分现代化应用都有某种日志记录机制。同样地，容器引擎也被设计成支持日志记录。
-针对容器化应用，最简单且最广泛采用的日志记录方式就是写入标准输出和标准错误流。
-
-:::
+KDO 当前日志主线使用 **Vector** 采集日志并转发到 **LokiStack/Loki** 存储，最终通过 Grafana 或 Console 的 **观察 → 聚合日志** 查询。是否启用日志组件取决于安装配置和集群能力；未启用日志能力时，Console 不显示聚合日志入口。
 
 ## 概览
-全局日志的主要用途是帮助开发人员和运维人员更好地理解和分析应用程序日志数据，以便更快地诊断和解决问题。
+
+全局日志的主要用途是帮助开发人员和运维人员理解、分析和排查应用日志数据。
 
 ### 主要功能
 
-全局日志主要用途包括监测应用、调试和故障排除、安全审计、优化应用程序性能等方面
+1. **监测应用**：查看应用请求、错误和吞吐相关日志，辅助发现异常行为。
+2. **调试和故障排除**：按命名空间、容器组、容器和关键字快速定位错误日志。
+3. **安全审计**：结合日志检索检查异常访问和未授权尝试；长期审计应使用专门的审计日志存储方案。
+4. **性能分析**：通过日志聚类或基于日志的指标观察错误率和响应延迟趋势。
 
-1. **监测应用：** 通过展示应用程序日志，可以帮助开发人员监测应用程序的性能和行为，例如请求延迟、吞吐量、错误率等。这些指标可以帮助开发人员及时发现潜在的问题，并加以解决。
-
-2. **调试和故障排除：** 全局日志可以帮助开发人员在应用程序中快速查找和定位错误和异常，以便更快地进行故障排除。例如，开发人员可以使用Grafana展示最近的错误日志，以便找出哪些组件或服务出现了问题。
-
-3. **安全审计：** 全局日志可以帮助安全团队监测应用程序的安全性，例如检查是否有未经授权的访问尝试、异常请求等。通过展示应用程序日志，Grafana可以帮助安全团队更好地理解应用程序的行为，并检测潜在的安全问题。
-
-4. **优化应用程序性能：** 通过展示应用程序日志，可以帮助开发人员识别应用程序中的性能瓶颈和瓶颈来源，以便优化应用程序的性能。
-
-## kdo日志平台(Grafana Loki)
+## KDO 日志平台（Grafana Loki）
 
 :::note
 
-kdo的日志平台采用基于[Grafana Loki](https://grafana.com/docs/loki/latest/), 它是由 Grafana Labs 开发的一个开源的日志聚合系统，它被设计为易于操作且成本效益高。
-通过标签(label)来索引日志流，而不是对日志内容本身进行索引，这使得它的索引非常小。日志数据本身则被压缩成大块(chunk)存储，从而降低了存储成本。
+KDO 日志存储基于 [Grafana Loki](https://grafana.com/docs/loki/latest/)。Loki 通过标签（label）索引日志流，而不是对日志正文建立全文索引，因此索引较小；日志正文被压缩成块（chunk）保存，从而降低存储成本。
 
 :::
 
-###  Grafana Loki架构
+### Grafana Loki 架构
 
-![loki.webp](imgs/loki.webp)
+![Loki 架构](imgs/loki.webp)
 
-1. 在 Grafana Loki 中，agent 负责从文件、容器、pod、应用程序和系统日志中收集日志。
-2. Loki 使用日志收集代理（agent）来收集日志，如果您在 Kubernetes 中使用 Loki，代理将作为守护程序集(Daemonset)部署，因为我们需要来自集群每个可用节点的日志。
-3. Promtail 是该架构中使用的代理（agent），Promtail 收集日志，然后过滤和压缩日志以节省存储空间。
-4. 压缩日志后，它会为日志提供一个标签并将其发送给 Loki。
-5. 从 Promtail 接收到日志之后，Loki 将每个日志存储为一个块，该块将日志消息收集在一个文件中，以节省存储空间和有效检索。
-它还为块提供标签和时间戳。每当存储块时，它都会为每个块创建一个索引，其中包含块的时间戳、标签和位置。
-6. Loki 使用 LogQL 查询语言查询日志，LogQL 允许我们根据我们选择的标签和值过滤、聚合和分析日志。
-7. 通过将 Loki 添加到 Grafana，您可以可视化查询的日志或使用 LogCLI 从 CLI 查询日志。
+1. 日志代理从容器、Pod、文件或系统日志中采集日志。
+2. 在 Kubernetes 中，采集代理通常以 DaemonSet 形式部署在每个节点上，以收集该节点所有容器的日志。
+3. **KDO 当前主线使用 Vector 作为采集代理**：Vector 收集日志、添加标签并转发到 LokiStack/Loki。部分 Loki 部署或上游示例可能使用 Promtail，但不要将 Promtail 当作 KDO 当前默认采集组件。
+4. Loki 接收日志后按日志流组织并存储为块，每个块带有标签和时间戳，同时维护索引以便按标签和时间检索。
+5. 查询时使用 LogQL 按标签和内容过滤、聚合和分析日志。
+6. 将 Loki 配置为 Grafana 数据源后，可以在 Grafana 中查询和可视化日志；Console 也提供 **观察 → 聚合日志** 页面。
 
 ### Grafana Loki 组件
 
 :::note
 
-Grafana Loki 包含很多组件，promtail、distributor、ingester、querier、ruler、query frontend、Grafana。
+Grafana Loki 常见组件包括采集代理（KDO 主线为 Vector）、distributor、ingester、querier、ruler、query frontend 和 Grafana。
 
 :::
 
-1. **Promtail/Vector:** 
-Promtail/Vector 是充当 Loki 的日志代理（agent）的重要组件。它的功能是从系统中收集每个日志，标记它，然后将其发送给 Loki。Loki 从本地日志文件和系统日志中收集日志。 
-您必须在要收集日志的每个系统中安装 Promtail/Vector， KDO平台使用的是Vector，它与Promtail类似，但是它支持更多的日志格式，如JSON、XML、CSV等。
+1. **Vector（采集代理）**：从节点和容器采集日志，添加标签后转发到 LokiStack/Loki。KDO 当前日志主线使用 Vector；具体采集配置以安装部署的日志组件为准。
+2. **Distributor**：接收采集代理发送的日志，校验标签和时间戳等约束，并按一致性哈希分发到 ingester。
+3. **Ingester**：在内存和本地存储中维护日志块，按配置写入长期存储并应用保留策略。
+4. **Ruler**：基于 LogQL 将日志转换为指标或评估日志告警规则，并通过配置的通知渠道发送告警。
+5. **Querier**：使用 LogQL 从 ingester 和长期存储中查询日志，并聚合查询结果。
+6. **Query Frontend**：拆分大查询、缓存查询结果并协调 querier，降低大时间范围查询的资源压力。
+7. **Grafana**：作为查询和可视化界面，通过 LogQL 查询 Loki 数据源并展示日志或日志统计。
 
-2. **Distributor:** 
-Distributor 是一个无状态组件，负责处理和验证从日志代理（如 Promtail）接收的日志，并将日志分发到 ingester。
-当 Distributor 收到日志时，它首先验证日志是否符合配置，例如有效标签、不是较旧的时间戳以及日志是否太长。
-验证完成后，Distributor 会根据一致性哈希将日志分发到每个 ingester，以确保平均分配给每个可用的 ingester。
+### 日志存储
 
-3. **Ingester:** 
-Ingester 负责在其文件系统上存储和索引从 Distributor 收到的日志，并定期将日志传输到持久性存储（长期存储），如 S3。
-Ingester 根据配置设置保留策略（自动日志删除时间）。
-它使用时间序列数据库以一定的结构格式存储日志，这简化了高效查询和日志过期的过程。
+Loki 将日志数据压缩成块，并按时间、标签和索引组织。日志块和索引可以保存在配置的对象存储、持久性卷或文件系统中。**KDO 平台默认存储选择和路径以安装配置及 LokiStack/Loki 自定义资源为准**；`/var/lib/loki/chunks`、`/var/lib/loki/index` 仅是某些本地文件系统部署示例中的路径，不是 KDO 平台默认值。请根据实际部署规划存储容量、保留周期和备份策略。
 
-4. **Ruler:** 
-Ruler 是 Loki 的监控和告警组件，其作用是记录指标并根据收到的日志数据触发告警。它不是直接衡量指标，而是将日志数据转换为指标。
-Ruler 监控日志并在检测到任何问题时发出通知，并通过电子邮件或 Slack 发送通知。
+### Grafana Loki 的特点
 
-5. **Querier:** 
-顾名思义，Querier 负责使用 LogQL 查询语言从存储和 ingester 中查询日志。它根据用户查询（如时间戳、标签等）过滤和聚合日志。
-查询器缓存之前的查询，以防止一次又一次地查询相同的日志，它只查询一次具有相同时间戳、标签和日志消息的日志。
+1. **低成本**：避免全文索引并高效压缩，减少存储空间和计算资源消耗。
+2. **简单性**：架构相对简单，易于部署和维护。
+3. **与 Prometheus 类似**：使用标签概念和类似 PromQL 的 LogQL，便于与 Prometheus 配合使用。
+4. **查询语言**：使用 LogQL 过滤和聚合日志。
+5. **与 Grafana 集成**：可在 Grafana 中查询和可视化日志数据。
 
-6. **Query Frontend:** 
-Query Frontend 是一个与用户交互的无状态组件，它负责处理查询请求、执行查询以及通过 Grafana 仪表板可视化日志。
-Query Frontend 将大型查询拆分为多个较小的查询，并同时运行所有查询，这可以防止大型查询在单个查询中导致内存问题，并有助于加快执行速度。
+### Grafana Loki 与 EFK Stack 的区别
 
-7. **Grafana:**
-Grafana 是一个开源工具，可帮助查询、可视化和监控日志。我们可以将 Loki 与 Grafana 集成，并在仪表板、图表等方式可视化日志数据。
-Grafana 使用查询语言 LogQL 与 Grafana 集成，我们也可以在 Grafana 中编写 LogQL 查询来过滤和查询日志。
-
-8. **Log Storage**
-Loki 存储日志数据，提高查询和接收日志的效率。它将日志数据压缩成块，根据时间进行组织，并为其提供标签和时间戳。然后，它以键值对格式为每个块创建一个索引，其中块时间戳和标签等。
-例如，将块的索引视为一本书的索引。 `Chunks` 和 `Index` 可以存储在各种后端对象存储或文件系统中。 一旦存储了块，它就会为数据创建一个保留期，并根据保留期自动删除。
-如果您使用文件系统作为存储，则块和索引的默认存储路径是 `/var/lib/loki/chunks` 和 `/var/lib/loki/index`。
-
-
-###  Grafana Loki的特点包括
-1. **低成本:** 通过避免全文索引和高效压缩，`Loki` 减少了所需的存储空间和计算资源。 
-2. **简单性:** 架构相对简单，易于部署和维护。 
-3. **与Prometheus类似:** 使用与 `Prometheus` 相同的标签概念，使得学习曲线平缓，并且可以很好地与 `Prometheus` 配合使用。 
-4. **查询语言:** 提供了一个类似于 `PromQL` 的查询语言，用于查询和聚合日志数据。 
-5. **集成:** 与 `Grafana` 深度集成，可以方便地在 `Grafana` 中可视化日志数据。
-
-### Grafana Loki 和 EFK Stack 之间的区别
-
-
-| Grafana Loki                    | EFK Stack                                                                 |
-|:--------------------------------|:--------------------------------------------------------------------------|
-| Loki 收集日志、存储日志，使用 Grafana 可视化日志 | EFK Stack 使用 Elasticsearch 来收集和存储日志，使用 Logstash 来解析和处理日志，使用 Kibana 来可视化日志 |
-| Loki 压缩日志并将它们存储为块               | EFK Stack 将每个日志条目存储在 Elasticsearch 的 JSON 文件中                             |
-| Loki 以其效率和可扩展性而闻名               | EFK 以其适应各种环境的能力而闻名                                                         |
-| 水平缩放                            | 垂直缩放                                                                      |
-| Loki 使用分布式架构                    | EFK Stack 使用客户端-服务器架构                                                     |
-| 资源使用率低                          | 资源使用率高                                                                    |
-| 使用 Grafana 可视化日志                | 使用 Kibana 可视化日志                                                           |
-
-
+| Grafana Loki | EFK Stack |
+|---|---|
+| Loki 存储日志，使用 Grafana 可视化日志 | EFK Stack 使用 Elasticsearch 存储日志、Logstash 处理日志、Kibana 可视化日志 |
+| Loki 压缩日志并存储为块 | EFK Stack 将日志条目索引存储在 Elasticsearch 中 |
+| 主要按标签索引，资源占用较低 | 功能丰富，资源占用通常较高 |
+| 水平扩展 | 可按组件扩展，但运维复杂度较高 |
+| 使用 Grafana 可视化日志 | 使用 Kibana 可视化日志 |
 
 ## 日志数据流
 
 ```mermaid
 flowchart TD
-    A[容器标准输出与标准错误] --> B[Vector 日志代理<br/>按节点以守护进程集运行]
-    B --> C[添加标签并压缩日志块]
+    A[容器标准输出与标准错误] --> B[Vector 日志代理<br/>按节点以 DaemonSet 方式运行]
+    B --> C[添加标签并转发到 LokiStack/Loki]
     C --> D[Distributor 校验并一致性哈希分发]
     D --> E[Ingester 写入日志块与索引]
-    E --> F[对象存储或文件系统长期保存]
+    E --> F[对象存储或持久性存储长期保存]
     F --> G[Querier 使用 LogQL 查询]
     E --> G
     G --> H[Query Frontend 拆分并缓存查询]
-    H --> I[Grafana 仪表盘展示]
-    I --> J[容器组日志页与聚合日志]
-    E --> K[Ruler 将日志转为指标并告警]
-    K --> L[邮件或 Slack 通知]
+    H --> I[Grafana 仪表板展示]
+    H --> J[Console 观察 → 聚合日志]
+    E --> K[Ruler 将日志转为指标并评估日志告警]
+    K --> L[Alertmanager 或配置的通知渠道]
 ```
 
-日志先经代理采集并打标签，再由 Distributor 分发、Ingester 落盘，Querier 按 LogQL 从内存与长期存储中汇总结果；Ruler 则基于同一份日志流生成告警。
+日志先经 Vector 采集并打标签，再由 LokiStack/Loki 分发、存储和查询；Console 聚合日志页和 Grafana 查询同一份日志数据。
 
 ## 日志访问
 
-访问日志主要有两种方式: 
+访问日志主要有两种方式：
 
 ### 容器组页面访问
 
 :::note
 
-访问容器组菜单，有`日志`和`聚合日志`两个菜单，其中`日志`是当前容器组打印到标准输出(stdout)的日志，`聚合日志`是存储在[kdo日志平台](#kdo日志平台grafana-loki)的日志.
+在容器组详情页有 `日志` 和 `聚合日志` 两个标签页：`日志` 显示当前容器打印到标准输出（stdout）的日志；`聚合日志` 显示已采集并存储在 KDO 日志平台中的日志（需要启用日志组件）。
 
 :::
 
 <video class="doc-video" controls muted loop autoplay playsinline preload="metadata" aria-label="查看 Pod 日志" poster="/media/docs/observability/logging/imgs/pod-log-poster.webp"><source src="/media/docs/observability/logging/imgs/pod-log.mp4" type="video/mp4" /></video>
 
-
-### 观察 → 日志访问
+### 观察 → 聚合日志访问
 
 :::note
 
-在 KDO 控制台左侧打开 **观察**，切换到 **日志** 页签，可以根据容器组（Pod）、命名空间（Namespace）、内容（Content）、容器（Container）查找日志。该入口适合容器组已经被销毁的应用，在容器组菜单无法查看日志时使用。
+在 KDO 控制台左侧打开 **观察**，进入 **聚合日志**，可以根据容器组（Pod）、命名空间（Namespace）、内容（Content）、容器（Container）查找日志。该入口适合容器组已经被销毁、无法从容器组详情页查看日志的场景。日志组件未启用时，该入口不可用。
 
 :::
 
-<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" aria-label="在观察 → 日志中查看命名空间日志" poster="/media/docs/observability/logging/imgs/namespace-log-poster.webp"><source src="/media/docs/observability/logging/imgs/namespace-log.mp4" type="video/mp4" /></video>
+<video class="doc-video" controls muted loop autoplay playsinline preload="metadata" aria-label="在观察 → 聚合日志中查看命名空间日志" poster="/media/docs/observability/logging/imgs/namespace-log-poster.webp"><source src="/media/docs/observability/logging/imgs/namespace-log.mp4" type="video/mp4" /></video>
 
 ## 常用 LogQL 查询
 
-Loki 使用 LogQL 查询日志。一个查询通常由**日志流选择器**和**过滤/聚合表达式**组成，例如 `{namespace="dev"} |= "error"`。
+Loki 使用 LogQL 查询日志。一个查询通常由**日志流选择器**和**过滤/聚合表达式**组成。以下示例中的 `<namespace>`、`<pod>`、`<container>` 是占位符，请替换为实际标签值，不要假设命名空间固定为某个名称。
 
 ### 选择日志流
 
 | 目标 | 示例 |
 |---|---|
-| 查看某个命名空间 | `{namespace="dev"}` |
-| 查看某个 Pod | `{namespace="dev", pod="web-7d9f8c6b5-abcde"}` |
-| 按 Pod 前缀匹配 | `{namespace="dev", pod=~"web-.*"}` |
-| 按容器过滤 | `{namespace="dev", container="app"}` |
+| 查看某个命名空间 | `{namespace="<namespace>"}` |
+| 查看某个 Pod | `{namespace="<namespace>", pod="<pod>"}` |
+| 按 Pod 前缀匹配 | `{namespace="<namespace>", pod=~"<pod-prefix>-.*"}` |
+| 按容器过滤 | `{namespace="<namespace>", container="<container>"}` |
 
 ### 过滤日志内容
 
 | 目标 | 示例 | 说明 |
 |---|---|---|
-| 包含关键字 | `{namespace="dev"} |= "error"` | 大小写敏感 |
-| 排除关键字 | `{namespace="dev"} != "healthcheck"` | 过滤探针等噪声 |
-| 正则匹配 | `{namespace="dev"} \|~ "(?i)timeout\|deadline exceeded"` | `(?i)` 表示忽略大小写 |
-| JSON 字段过滤 | `{namespace="dev"} \| json \| level="error"` | 应用需输出 JSON 日志 |
-| logfmt 字段过滤 | `{namespace="dev"} \| logfmt \| status >= 500` | 应用需输出 logfmt |
-| 链路追踪 | `{namespace="dev"} \|= "trace-id"` | 结合应用日志中的 trace ID |
+| 包含关键字 | `{namespace="<namespace>"} |= "error"` | 大小写敏感 |
+| 排除关键字 | `{namespace="<namespace>"} != "healthcheck"` | 过滤探针等噪声 |
+| 正则匹配 | `{namespace="<namespace>"} \|~ "(?i)timeout\|deadline exceeded"` | `(?i)` 表示忽略大小写 |
+| JSON 字段过滤 | `{namespace="<namespace>"} \| json \| level="error"` | 应用需输出 JSON 日志 |
+| logfmt 字段过滤 | `{namespace="<namespace>"} \| logfmt \| status >= 500` | 应用需输出 logfmt |
+| 链路追踪 | `{namespace="<namespace>"} \|= "<trace-id>"` | 结合应用日志中的 trace ID |
 
 ### 聚合与统计
 
 ```logql
 # 每个 Pod 每秒错误日志速率
-sum by (pod) (rate({namespace="dev"} |= "error" [5m]))
+sum by (pod) (rate({namespace="<namespace>"} |= "error" [5m]))
 
 # 错误日志最多的前 10 个 Pod
-topk(10, sum by (pod) (rate({namespace="dev"} |= "error" [5m])))
+topk(10, sum by (pod) (rate({namespace="<namespace>"} |= "error" [5m])))
 
 # 统计 5 分钟内日志总量
-sum(count_over_time({namespace="dev"}[5m]))
+sum(count_over_time({namespace="<namespace>"}[5m]))
 ```
 
 :::tip
+
 先用标签缩小命名空间和时间范围，再加关键字或 JSON 过滤。尽量避免大范围正则和超长时间窗口，否则查询会变慢甚至超时。
+
 :::
 
 ## 日志排障
@@ -215,28 +177,28 @@ sum(count_over_time({namespace="dev"}[5m]))
 1. 确认 Pod 处于 `Running` 状态，容器没有反复重启。
 2. 确认应用把日志写到标准输出或标准错误，而不是只写容器内文件。
 3. 检查命名空间、Pod、容器和时间范围是否选对。
-4. 在容器组详情页查看 `日志`，在观察 → 日志中查看 `聚合日志`；Pod 已销毁时优先使用观察 → 日志。
-5. 如果所有应用都没有日志，检查 Vector/Promtail 采集组件和 Loki 是否正常。
+4. 在容器组详情页查看 `日志`，在 **观察 → 聚合日志** 查看已采集日志；Pod 已销毁时优先使用 **观察 → 聚合日志**。
+5. 如果所有应用都没有日志，检查日志组件是否启用、Vector 采集组件和 LokiStack/Loki 是否正常。
 
 ### 日志延迟
 
-- 日志从产生到可查询通常有秒级延迟；持续几分钟仍无日志时，检查采集组件和 Loki 写入链路。
+- 日志从产生到可查询通常有秒级延迟；持续几分钟仍无日志时，检查 Vector 和 LokiStack/Loki 写入链路。
 - 节点时间不同步会导致时间范围查询异常，确认节点 NTP 正常。
 
 ### 日志被截断或多行日志被拆开
 
 - 单条日志过长时可能被截断，建议拆分大对象或只输出关键字段。
-- 多行堆栈建议输出为 JSON 字段，或使用支持的 multline 配置，避免每一行变成独立日志。
+- 多行堆栈建议输出为 JSON 字段，或使用支持的多行（multiline）配置，避免每一行变成独立日志。
 
 ### 查询慢或超时
 
 - 缩小时间范围，先按 `namespace`、`pod`、`container` 过滤。
 - 避免 `.*error.*` 这类大范围正则，优先使用 `|=` 精确子串。
-- 高频查询可以改为指标或告警规则，不要反复扫描大量原始日志。
+- 高频查询可以改为基于日志的指标或告警规则，不要反复扫描大量原始日志。
 
 ### 权限不足
 
-日志按命名空间隔离。只能查看有权限的项目和环境；需要跨命名空间排障时，联系管理员或使用管理员账号。
+日志按命名空间隔离。只能查看有权限的项目和环境；需要跨命名空间排障时，联系管理员为账号授予临时或相应的排障权限，不要共享管理员账号。
 
 ## 最佳实践
 
@@ -255,4 +217,4 @@ sum(count_over_time({namespace="dev"}[5m]))
 - [监控与告警](/docs/observability/monitoring/)：用指标和告警发现日志之外的异常
 - [仪表盘](/docs/observability/dashboards/)：查看日志相关的统计面板
 - [告警配置](/docs/observability/alerting/)：把错误日志转化为告警
-- [LocalShell](/docs/developer/dev-environments/terminal/localshell/)：使用 `kubectl logs` 在本地排查
+- [本地终端](/docs/developer/dev-environments/terminal/localshell/)：使用 `kubectl logs` 在本地排查

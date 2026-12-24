@@ -21,7 +21,7 @@ status: stable
 
 - ✅ **确保副本数量**：自动维持指定数量的 Pod 副本
 - ✅ **故障恢复**：Pod 异常退出时自动创建新 Pod
-- ✅ **扩缩容**：调整副本数触发滚动更新（但无版本控制）
+- ✅ **扩缩容**：调整 `replicas` 时直接增加或删除 Pod，**不触发滚动更新**，也没有版本历史
 
 ---
 
@@ -129,7 +129,7 @@ flowchart TD
     J[Deployment 创建 ReplicaSet] --> A
 ```
 
-ReplicaSet 只保证数量一致，不提供版本历史与滚动更新；需要发布新版本时应修改上层 Deployment，由其创建新的 ReplicaSet。
+ReplicaSet 只保证数量一致，不提供版本历史与滚动更新；扩缩容仅增减 Pod，修改 Pod 模板也不会自动滚动更新已有 Pod。需要发布新版本时应修改上层 Deployment，由其创建新的 ReplicaSet。
 
 ---
 
@@ -167,7 +167,7 @@ kubectl get pods -l app=myapp
 
 ### Q: ReplicaSet 可以缩容到 0 吗？
 
-可以。`replicas: 0` 会删除所有管理的 Pod。之后设置为 >0 会重新创建。
+可以。`replicas: 0` 会删除所有管理的 Pod，之后设置为 >0 会按当前 Pod 模板重新创建。扩缩容过程不会滚动更新已有 Pod。
 
 ### Q: 删除 ReplicaSet 会删除 Pod 吗？
 

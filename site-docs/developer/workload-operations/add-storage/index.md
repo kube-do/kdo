@@ -16,10 +16,16 @@ status: stable
 ## 操作流程
 
 1. 进入目标项目和环境。
-2. 打开 **工作负载 → 无状态** 或 **有状态**。
-3. 找到目标工作负载，在操作菜单中选择存储相关操作，或在详情页编辑容器存储卷。
-4. 选择已有 PVC 或新建 PVC，填写挂载路径和读写配置。
+2. 打开 **工作负载 → 无状态**、**有状态** 或其他支持的工作负载列表。
+3. 找到目标工作负载，在操作菜单中选择 **添加存储**。
+4. 选择已有 PVC 或新建 PVC，填写挂载路径、子路径和读写配置，并选择要挂载的容器。
 5. 保存后等待容器组更新并确认挂载成功。
+
+:::note
+
+当前控制台“添加存储”仅支持 Deployment、DeploymentConfig、ReplicaSet、ReplicationController、StatefulSet、DaemonSet。**Job 和 CronJob 请通过 YAML 挂载 `volumes`/`volumeMounts`。**
+
+:::
 
 ## 使用已有 PVC
 

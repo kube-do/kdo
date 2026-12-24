@@ -1,11 +1,11 @@
 ---
 title: "贡献指南"
-description: "介绍 KDO 文档的内容源、目录结构、本地开发、frontmatter、写作规范、锚点与链接、图片视频、评审和提交要求。"
+description: "介绍 KDO 文档的内容源、本地开发、frontmatter、写作与链接规范、CRD 参考生成、评审流程和 owner 规范。"
 sidebar_position: 1
 doc_type: how-to
 audience: [developer, admin]
 owner: docs-team
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -51,7 +51,10 @@ pnpm approve-builds --all
 | `pnpm start` | 本地开发服务器 |
 | `pnpm build` | 生产构建，断链/断锚点会直接失败 |
 | `pnpm migrate` | 资源治理、下载同步、生成 301 |
+| `pnpm check:content` | 检查 frontmatter、必填字段、枚举与正文 H1 |
+| `pnpm check:search` | 检查构建后的搜索索引高频词回归 |
 | `pnpm check:urls` | 校验 200/301/410 与 `vercel.json` |
+| `pnpm verify` | 依次执行 build、内容、搜索和 URL 检查 |
 | `pnpm serve` | 预览生产构建 |
 
 ## 文件与路由
@@ -62,6 +65,33 @@ pnpm approve-builds --all
 - 需要拆分长页时，父页保留概览和入口，子页使用扁平文件名。
 - 不要随意改已有页面的路径；确需移动时同步更新 `migration/url-map.csv` 和 301。
 
+## CRD 参考生成
+
+`site-docs/reference/crd/` 下的 `index.md`、`kdc.md` 和 `pac.md` 由脚本生成，不要手工维护字段清单：
+
+```bash
+python3 -m pip install pyyaml
+# 默认读取同级目录中的 ../kdc/config/crd/bases/*.yaml
+# 和 ../pipelines-as-code/config/300-repositories.yaml
+python3 migration/generate-crd-reference.py
+```
+
+如果依赖仓库不在同级目录，使用环境变量覆盖：
+
+```bash
+KDC_CRD_DIR=/path/to/kdc/config/crd/bases \
+PAC_CRD=/path/to/pipelines-as-code/config/300-repositories.yaml \
+python3 migration/generate-crd-reference.py
+```
+
+脚本会输出：
+
+- `site-docs/reference/crd/index.md`
+- `site-docs/reference/crd/kdc.md`
+- `site-docs/reference/crd/pac.md`
+
+KDC 或 Pipelines as Code 的 CRD 清单更新后，重新运行脚本并执行 `pnpm verify`。仓库的 `package.json` 目前没有单独的 CRD 生成脚本，请使用 `migration/generate-crd-reference.py`；生成后的页面仍须能通过 frontmatter 和链接检查。
+
 ## Frontmatter
 
 每篇文档必须包含：
@@ -69,12 +99,12 @@ pnpm approve-builds --all
 ```yaml
 ---
 title: "页面标题"
-description: "一句话说明页面解决什么问题，建议 60–160 字。"
+description: "一句话说明页面解决什么问题，建议 60–120 字。"
 sidebar_position: 10
 doc_type: how-to
 audience: [developer]
 owner: docs-dev
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 ```
@@ -88,6 +118,9 @@ status: stable
 | `owner` | `docs-dev`、`docs-admin`、`docs-ops`、`docs-team` |
 | `status` | `draft`、`stable`、`deprecated` |
 | `last_reviewed` | 最近一次实质复核日期，格式 `YYYY-MM-DD` |
+
+- `description` 保持一句话长度，避免粘贴大段旧文或超长说明；超过长度时先概括页面解决的问题。
+- `applies_to` 不是必填字段，当前站点也没有启用逐页版本标注；不要在普通页面中随意添加未使用的 `applies_to`。版本差异请写在正文中，并引用发布说明、对应版本的部署资源 `release.yaml` 或版本兼容性页面。
 
 ## 写作约定
 
@@ -132,9 +165,10 @@ status: stable
 2. 提交前本地执行：
 
    ```bash
-   pnpm build
-   pnpm check:urls
+   pnpm verify
    ```
+
+   `pnpm verify` 会执行生产构建、frontmatter 检查、搜索回归和 URL parity 检查；也可按需单独执行 `pnpm check:content`、`pnpm check:search`、`pnpm check:urls`。
 
 3. PR 描述写清：改了什么、为什么改、影响哪些页面、是否涉及 URL/锚点。
 4. 至少一位 owner 或同领域 reviewer 批准后合并。
@@ -150,14 +184,19 @@ fix: correct deployment anchor
 
 ## 负责人和复核节奏
 
-每个页面都必须有 `owner`。`owner` 对内容的准确性负责，`docs-team` 负责流程、构建和发布。
+每个页面都必须有 `owner`。`owner` 对内容的准确性负责，`docs-team` 负责流程、构建和发布。新增或调整页面时按以下领域归属填写，并以页面实际 frontmatter 为准：
 
 | 范围 | owner | 复核重点 |
 | --- | --- | --- |
-| 快速开始、开发指南、应用、工作负载、网络存储 | `docs-dev` | 操作步骤、截图、示例 YAML |
-| 安装、管理、权限、命名空间、存储、平台配置 | `docs-admin` | 安装/升级命令、权限边界、资源约束 |
-| 可观测性、告警、日志、仪表盘、事件 | `docs-ops` | 指标/日志查询、通知渠道、排障路径 |
-| 架构、参考、术语表、发布说明、贡献指南 | `docs-team` | 对象模型、字段口径、版本兼容性 |
+| 站点入口、快速开始、架构、参考（CRD、术语、兼容性、排障、任务索引）、发布说明、贡献指南 | `docs-team` | 入口导航、快速开始、对象模型、字段口径、版本兼容性、流程规范 |
+| 安装、管理、权限、集群、命名空间、存储、平台配置、通知、证书、升级与备份 | `docs-admin` | 安装/升级命令、权限边界、资源约束、备份回滚 |
+| 可观测性（监控、告警配置、日志、仪表板、事件） | `docs-ops` | 指标/日志查询、通知渠道、告警与排障路径 |
+| 开发者指南（应用、项目、工作负载、工作负载操作、配置、网络存储、交付流水线、开发环境） | `docs-dev` | 操作步骤、截图、示例 YAML、界面入口 |
+| 语言与开发模板、构建运行专题、最佳实践、AI 助手等跨领域专题 | `docs-ops`（以页面 frontmatter 为准） | 模板矩阵、运行实践、AI 配置与排障 |
+
+- 快速开始、站点入口、架构和参考类页面统一由 `docs-team` 维护；不要为快速开始填写 `docs-dev`。
+- 跨领域页面以主要维护团队为 `owner`，在 PR 中邀请相关领域 owner 复核。
+- 不确定归属时由 `docs-team` 确认，避免使用不存在的 owner 名称。
 
 复核节奏：
 

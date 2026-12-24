@@ -1,6 +1,6 @@
 ---
 title: "Helm 应用"
-description: "在 KDO 的 Helm 发布页面浏览 Chart 目录，安装、升级、回滚和卸载 Helm 发布。"
+description: "在 KDO 的 Helm 发布页面浏览 Chart 目录，安装、升级、回滚和删除 Helm 发布。"
 sidebar_position: 4
 doc_type: explanation
 audience: [developer]
@@ -13,9 +13,9 @@ status: stable
 
 Helm 应用位于 **应用管理 → Helm应用**，页面标题为 **Helm 发布**（路由 `/helm/ns/:ns`）。
 
-如果当前命名空间还没有 Helm 发布，页面会显示 **浏览目录以发现可用的 Helm Chart**。可以：
+如果当前命名空间还没有 Helm 发布，空态区域会显示链接 **浏览目录以发现可用的 Helm Chart**。可以：
 
-- 在 **Helm 应用** 页面点击空态按钮浏览 Chart 目录；
+- 在 **Helm 应用** 页面点击该链接浏览 Chart 目录；
 - 或在左侧 **应用管理 → +添加** 中选择 **Helm Chart**；
 - 选择 Chart 后，按向导填写版本、命名空间和 values，然后安装。
 
@@ -57,7 +57,7 @@ flowchart TD
     F --> G[填写 values 与参数]
     G --> H[安装并等待发布就绪]
     H --> I[查看 Release 详情与工作负载]
-    I --> J[升级 / 回滚 / 卸载]
+    I --> J[升级 / 回滚 / 删除 Helm 发布]
 ```
 
 ### 安装 Chart
@@ -81,10 +81,10 @@ flowchart TD
 
 - **升级**：选择新的 Chart 版本或修改 values 后升级 Release；
 - **回滚**：在发布历史中选择之前的 Revision 回滚；
-- **卸载**：删除该 Release 及其由 Helm 管理的工作负载和关联资源；
+- **删除 Helm 发布**：删除该 Release 及其由 Helm 管理的工作负载和关联资源（操作菜单名称为 **删除 Helm 发布**）；
 - **查看资源**：跳转到 Deployment、Pod、Service、Secret 等 Kubernetes 资源。
 
-升级或卸载前应确认当前命名空间中的资源是否由该 Release 独占管理，避免影响其他应用或共享数据库。
+升级或删除 Helm 发布前应确认当前命名空间中的资源是否由该 Release 独占管理，避免影响其他应用或共享数据库。
 
 ## values 配置说明
 
@@ -126,7 +126,7 @@ Helm 应用按命名空间安装，因此可以在同一个项目的不同环境
 - 在 **测试环境（test）** 使用更接近生产的参数进行验证；
 - 在 **生产环境（prod）** 使用正式域名、持久化存储、备份和高可用副本。
 
-每个环境应使用不同的 Release 名称或不同的命名空间，values 文件分别维护，避免开发环境操作影响到生产环境。Developer 角色通常只能操作 `dev`；`test` 由质量测试角色操作；生产环境通常需要运维或项目管理员权限。
+每个环境应使用不同的 Release 名称或不同的命名空间，values 文件分别维护，避免开发环境操作影响到生产环境。角色操作范围以[项目管理](/docs/developer/projects/#角色与环境权限)为唯一来源：开发者仅 `dev` 可写、质量测试仅 `test` 可写、运维可写所有环境（包括自定义环境）、查看角色只读。
 
 ## 最佳实践
 
@@ -135,7 +135,7 @@ Helm 应用按命名空间安装，因此可以在同一个项目的不同环境
 - 对数据库、消息队列等有状态 Chart 明确配置持久化存储和备份策略；
 - 修改 values 前先查看 Release 当前 values 和升级说明，确认变更范围；
 - 安装后检查 Pod、Service、Ingress 和持久性卷声明是否正常；
-- 删除 Release 前确认不会误删共享资源或数据卷。
+- 执行 **删除 Helm 发布** 前确认不会误删共享资源或数据卷。
 
 ## 常见问题
 

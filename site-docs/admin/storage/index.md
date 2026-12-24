@@ -27,11 +27,11 @@ status: stable
 
 ### 常用任务
 
-- [管理存储类](/docs/admin/storage/) - 创建、编辑 StorageClass
-- [查看持久性卷](/docs/admin/storage/) - 集群 PV 概览和状态
-- [管理卷快照](/docs/admin/storage/) - 创建快照、恢复数据
-- [PVC 扩容与容量管理](/docs/admin/storage/) - 调整存储容量与使用趋势
-- [CSI 驱动与存储类](/docs/admin/storage/) - 安装、升级 CSI 插件
+- [管理存储类](#storage-class) - 创建、编辑 StorageClass
+- [查看持久性卷](#存储概念) - 集群 PV 概览和状态
+- [管理卷快照](#volume-snapshot) - 创建快照、恢复数据
+- [PVC 扩容与容量管理](#volume-expansion) - 调整存储容量与使用趋势
+- [CSI 驱动与存储类](#storage-class) - 安装、升级 CSI 插件
 
 ### 访问路径
 
@@ -129,7 +129,7 @@ RWO 限制的是“挂载节点”，不是“Pod 数量”；同一节点上的
 | `Retain` | PV 保留并变为 `Released`，需管理员手工清理或重新绑定 | 数据库等需要保留数据的场景 |
 | `Delete` | 删除 PV 及后端存储资源 | 临时数据、可重建环境 |
 
-动态供应的 PV 通常继承 StorageClass 的 `reclaimPolicy`，默认多为 `Delete`。对重要数据应在 StorageClass 或 PV 上显式设置为 `Retain`。
+动态供应的 PV 通常继承 StorageClass 的 `reclaimPolicy`；当前示例集群的 StorageClass 的回收策略均为 `Delete`。对重要数据应在 StorageClass 或 PV 上显式设置为 `Retain`。
 
 ### KDO 默认存储
 
@@ -145,6 +145,8 @@ KDO 示例环境提供 `nfs-client`、`rook-ceph-block`、`cephfs`、`local-volu
 
 *图：存储 → 持久性卷声明 列表，可查看名称、状态、绑定的持久性卷、容量、使用量、存储类和操作。*
 
+<a id="storage-class"></a>
+
 ### 2. 存储类 (StorageClass)
 
 ![存储类列表](imgs/storage-classes.webp)
@@ -155,40 +157,67 @@ StorageClass 定义了存储的“种类”和供应参数：
 
 | 参数 | 说明 | 示例 |
 |------|------|------|
-| `provisioner` | 负责创建 PV 的 CSI 驱动 | `nfs-client.csi.k8s.io` |
-| `parameters` | 驱动特定参数（如 NFS 服务器地址） | `server: nfs.example.com` |
-| `reclaimPolicy` | PV 回收策略（Delete/Retain） | `Delete`（删除 PVC 时自动删 PV）|
-| `volumeBindingMode` | 绑定时机（ Immediate / WaitForFirstConsumer） | `WaitForFirstConsumer` 延迟绑定 |
+| `provisioner` | 负责创建 PV 的置备程序（CSI 驱动或静态卷的 `kubernetes.io/no-provisioner`） | `rook-ceph.cephfs.csi.ceph.com` |
+| `parameters` | 驱动特定参数（如 NFS 服务器地址、Ceph 池） | `server: nfs.example.com` |
+| `reclaimPolicy` | PV 回收策略（Delete/Retain） | `Delete`（删除 PVC 时自动删 PV） |
+| `volumeBindingMode` | 绑定时机（`Immediate` / `WaitForFirstConsumer`） | `WaitForFirstConsumer` 延迟绑定 |
 | `allowVolumeExpansion` | 是否支持扩容 | `true` |
 
-当前示例集群中可看到以下 StorageClass（具体列表以实际集群为准）：
-- `nfs-client`：内置 NFS 存储，适用于开发/测试
-- `rook-ceph-block`：Ceph RBD 块存储，标记为默认 StorageClass
-- `cephfs`：CephFS 共享文件存储
-- `local-volume`：本地卷，绑定节点本地存储
+当前示例集群中的 StorageClass（具体列表以实际集群为准）：
 
-生产环境可根据集群存储后端安装其他 CSI 驱动（如云盘、企业存储 CSI）并创建对应 StorageClass。
+| StorageClass | 置备程序（provisioner） | 回收策略 | 绑定模式 | 扩容 | 说明 |
+|---|---|---|---|---|---|
+| `rook-ceph-block` | `rook-ceph.rbd.csi.ceph.com` | `Delete` | `Immediate` | 支持 | Ceph RBD 块存储，标记为默认 StorageClass |
+| `cephfs` | `rook-ceph.cephfs.csi.ceph.com` | `Delete` | `Immediate` | 支持 | CephFS 共享文件存储（RWX） |
+| `nfs-client` | `cluster.local/nfs-subdir-external-provisioner` | `Delete` | `Immediate` | 支持 | 内置 NFS 存储，适用于开发/测试 |
+| `local-volume` | `kubernetes.io/no-provisioner` | `Delete` | `WaitForFirstConsumer` | 不支持 | 本地卷，绑定节点本地存储，需要预先创建静态 PV |
 
-### 2. 卷快照 (VolumeSnapshot)
+生产环境可根据集群存储后端安装其他 CSI 驱动（如云盘、企业存储 CSI）并创建对应 StorageClass。示例 StorageClass 的回收策略为 `Delete`，对需要保留数据的生产存储应改为 `Retain` 或通过应用层备份。
+
+<a id="volume-snapshot"></a>
+
+### 3. 卷快照 (VolumeSnapshot)
 
 快照功能允许在不中断服务的情况下备份 PVC 数据：
 
 **资源对象：**
-- `VolumeSnapshot`：快照实例（用户创建）
-- `VolumeSnapshotClass`：快照类（定义后端和策略）
-- `VolumeSnapshotContent`：快照的实际实现（系统创建）
+- `VolumeSnapshot`：快照实例（用户创建），在 `spec.source.persistentVolumeClaimName` 指定源 PVC，并可在 `spec.volumeSnapshotClassName` 指定快照类
+- `VolumeSnapshotClass`：快照类（定义 CSI 驱动、删除策略等）；集群级资源，默认类通过注解 `snapshot.storage.kubernetes.io/is-default-class: "true"` 标记
+- `VolumeSnapshotContent`：快照的实际实现（系统创建），由 VolumeSnapshot 绑定并记录 `spec.volumeSnapshotClassName`
+
+**StorageClass 与快照类：**
+- StorageClass **没有** `snapshotClassName` 字段；快照类由 `VolumeSnapshot.spec.volumeSnapshotClassName` 选择。
+- 如果 VolumeSnapshot 未指定 `volumeSnapshotClassName`，Kubernetes 会使用带 `snapshot.storage.kubernetes.io/is-default-class: "true"` 注解的默认 VolumeSnapshotClass；没有默认类时创建 VolumeSnapshot 会失败或 Pending。
+- 当前示例集群提供 `csi-rbdplugin-snapclass`（驱动 `rook-ceph.rbd.csi.ceph.com`，`deletionPolicy: Delete`），未标记为默认类，因此创建 VolumeSnapshot 时应显式指定 `volumeSnapshotClassName: csi-rbdplugin-snapclass`。
+
+**示例：**
+
+```yaml
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: demo-data-snapshot
+  namespace: demo-dev
+spec:
+  volumeSnapshotClassName: csi-rbdplugin-snapclass
+  source:
+    persistentVolumeClaimName: demo-data
+```
 
 **典型流程：**
-1. 创建 VolumeSnapshot，指定源 PVC
-2. CSI 驱动备份数据到快照存储
-3. 从快照恢复：创建新 PVC，`dataSource: snapshot`
+1. 确认源 PVC 绑定的存储驱动支持快照，并存在可用的 VolumeSnapshotClass
+2. 创建 VolumeSnapshot，指定源 PVC 和（必要时）VolumeSnapshotClassName
+3. CSI 驱动备份数据到快照存储，生成 VolumeSnapshotContent
+4. 从快照恢复：创建新 PVC，`dataSource` 指向该 VolumeSnapshot
 
 **限制：**
 - 需要 CSI 驱动支持快照功能
 - 快照一致性：应用静定期间创建最佳
 - 快照存储成本：考虑保留策略
 
-### 3. 卷扩容
+<a id="volume-expansion"></a>
+
+### 4. 卷扩容
 
 如果 StorageClass 设置 `allowVolumeExpansion: true`，支持在线扩容：
 
@@ -262,7 +291,7 @@ StorageClass 定义了存储的“种类”和供应参数：
 ### Q: 快照失败？
 
 - CSI 驱动不支持快照
-- StorageClass 的 `snapshotClassName` 未设置或错误
+- VolumeSnapshot 的 `spec.volumeSnapshotClassName` 未设置且集群没有标记默认的 VolumeSnapshotClass，或指定的快照类不存在/驱动不匹配（StorageClass 本身没有 `snapshotClassName` 字段）
 - PVC 已挂载到运行中的 Pod（某些驱动不支持在线快照）
 - 快照存储空间不足
 

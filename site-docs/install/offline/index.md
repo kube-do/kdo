@@ -5,7 +5,7 @@ sidebar_position: 5
 doc_type: how-to
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -25,7 +25,7 @@ status: stable
 | 介质 | 内容 |
 | --- | --- |
 | 安装器 | 目标版本的 `kdo-install` 二进制 |
-| 容器镜像 | KDO、KDC、Console、PAC、Tekton、Keycloak、Harbor、Prometheus、Logging 等 |
+| 容器镜像 | KDO、KDC、Console、PAC、Tekton、Casdoor、PostgreSQL、Harbor、Prometheus、Logging 等；使用 Keycloak 可选方案时另需 Keycloak 相关镜像 |
 | Helm Chart | 安装器使用的 Chart 或离线包 |
 | 系统依赖 | NFS、containerd、conntrack、socat、ipset 等 |
 | 配置 | `kdo-install.yaml`、域名、OIDC、证书和内网仓库地址 |
@@ -61,8 +61,9 @@ ctr -n k8s.io images ls | grep kdo
 如果使用内网 Harbor，建议先把镜像推送到 Harbor，再让集群从 Harbor 拉取；这样便于扫描、保留和权限控制。
 
 ```bash
-docker tag console:v2026.11 harbor.example.com/kdo/console:v2026.11
-docker push harbor.example.com/kdo/console:v2026.11
+export KDO_VERSION=<实际版本>
+docker tag console:${KDO_VERSION} harbor.example.com/kdo/console:${KDO_VERSION}
+docker push harbor.example.com/kdo/console:${KDO_VERSION}
 ```
 
 ## 配置安装器
@@ -71,7 +72,7 @@ docker push harbor.example.com/kdo/console:v2026.11
 
 - `spec.cluster.nodeIP`、`spec.cluster.domain`
 - `spec.oidc.issuerURL`、`spec.oidc.clientID`
-- `spec.access.consoleURL`、`spec.access.keycloakURL`
+- `spec.access.consoleURL`；如使用身份提供商，按实际地址配置（使用可选 Keycloak 时配置其访问地址）
 - 镜像仓库地址和拉取 Secret
 - `spec.ingress.enabled`、`spec.ingress.className`
 
@@ -88,6 +89,7 @@ kdo-install preflight -config kdo-install.yaml
 额外确认：
 
 - 所有节点可以解析内网 Harbor 域名。
+- 内网 Harbor、Casdoor/可选身份提供商和集群节点之间网络与证书配置可用。
 - 节点时间同步正常，OIDC 对时间偏差敏感。
 - 节点可以拉取测试镜像。
 - 存储、NFS 和 PVC 动态供应可用。
@@ -101,12 +103,14 @@ kdo-install install -config kdo-install.yaml -yes -timeout 30m
 
 镜像较多时适当延长超时。安装失败后先查看安装器输出和 Pod 事件，不要直接重复执行；确认失败原因并清理残留资源后再重试。
 
+离线环境可使用 `kdo-install doctor -config kdo-install.yaml` 进行诊断；如需要修复安装器管理的组件或配置，先备份并确认影响范围后再使用 `repair`。如果已有存量部署需要纳入安装器管理，请先备份集群配置、CRD、Secret 和数据库，再使用 `kdo-install adopt` 评估接管，不要直接用全新 `install` 覆盖。
+
 ## 验证
 
 ```bash
 kdo-install status -config kdo-install.yaml
 kdo-install access-info -config kdo-install.yaml
-kubectl get pod -A | grep -E 'kubedo|kdc|console|keycloak|harbor|tekton|pipelines-as-code'
+kubectl get pod -A | grep -E 'kubedo|kdc|console|casdoor|postgres|keycloak|harbor|tekton|pipelines-as-code'
 ```
 
 验证 Console 登录、Harbor 拉取、PAC Webhook、流水线构建和 Ingress 访问。
@@ -121,18 +125,19 @@ kubectl get pod -A | grep -E 'kubedo|kdc|console|keycloak|harbor|tekton|pipeline
 
 先看失败组件的事件和日志，常见原因是镜像缺失、存储未就绪、DNS 不通或资源不足。
 
-**Keycloak 启动慢**
+**Casdoor/PostgreSQL 或身份组件启动慢**
 
-首次启动需要初始化 realm 和数据库，离线环境镜像拉取也可能较慢；适当延长超时并检查数据库连接。
+KDO 默认部署 Casdoor + PostgreSQL；可选 Keycloak 方案首次启动也需要初始化 realm 和数据库。离线环境中镜像拉取和数据库初始化可能较慢，适当延长超时并检查 PostgreSQL/身份组件 Pod 与日志。
 
 **无法访问 Ingress 域名**
 
-配置 DNS 或 hosts，确认 Ingress Controller 和证书状态；NodePort 仍可作为临时入口。
+配置 DNS 或 hosts，确认 Ingress Controller 和证书状态；配置中实际可用的 NodePort 或其他备用入口仍可作为临时入口。
 
 ## 相关文档
 
 - [安装 KDO 平台](/docs/install/kdo/)
 - [安装 Kubernetes](/docs/install/kubernetes/)
-- [安装 Keycloak](/docs/install/keycloak/)
+- [安装 Keycloak（可选）](/docs/install/keycloak/)
+- [平台配置](/docs/install/config/)
 - [升级与回滚](/docs/admin/maintenance/upgrade/)
 - [版本兼容性](/docs/reference/compatibility/)

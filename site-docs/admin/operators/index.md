@@ -19,7 +19,7 @@ status: stable
 | **软件目录** | `生态系统 → 软件目录`（`/catalog/ns/:ns`） | 浏览平台提供的 Devfiles、Helm Chart、Operator、事件源和构建器镜像，安装 Operator 或创建应用 |
 | **安装的 Operators** | `生态系统 → 安装的 Operators`（`/k8s/ns/:ns/operators.coreos.com~v1alpha1~ClusterServiceVersion`） | 查看当前命名空间中已安装的 Operator（CSV）及其状态 |
 
-> 旧版文档中的 OperatorHub 入口在当前管理控制台中已统一为 **生态系统 → 软件目录**。Operator 通过 OLM 安装并以 CSV（ClusterServiceVersion）形式展示。
+> Operators 统一通过 **生态系统 → 软件目录** 浏览和安装，并在 **生态系统 → 安装的 Operators** 中管理；Operator 由 OLM 安装并以 CSV（ClusterServiceVersion）形式展示。页面和文档统一使用 **软件目录** 与 **生态系统** 的命名。
 
 ![Helm 应用](imgs/helm-applications.webp)
 
@@ -74,7 +74,7 @@ Helm 是 Kubernetes 的包管理器。KDO 控制台的 Helm 页面支持：
 
 ## 软件目录
 
-进入 **生态系统 → 软件目录** 后，默认打开当前命名空间的目录。页面左侧按类别过滤，例如 AI/Machine Learning、Application Runtime、Big Data、Database、Developer Tools、Monitoring、Security、Storage 等；顶部可按类型切换：
+进入 **生态系统 → 软件目录** 后，默认打开当前命名空间的目录。页面**左侧边栏**上方按类别过滤，例如 AI/Machine Learning、Application Runtime、Big Data、Database、Developer Tools、Monitoring、Security、Storage 等；在未预选具体类型时，**左侧边栏下方**的 **类型** 栏列出各目录类型及数量，可在其中切换：
 
 - **Devfiles**：开发者可直接使用的示例应用和项目环境定义；
 - **Helm Chart**：可安装到当前命名空间的 Helm Chart；
@@ -84,7 +84,7 @@ Helm 是 Kubernetes 的包管理器。KDO 控制台的 Helm 页面支持：
 
 ![软件目录](imgs/catalog.webp)
 
-*图：生态系统 → 软件目录，可按类别和类型（Devfile、Helm Chart、Operator、事件源、构建器镜像）浏览目录项。*
+*图：生态系统 → 软件目录，左侧边栏按类别过滤并在类型栏列出 Devfiles、Helm Chart、Operator、事件源和构建器镜像。*
 
 点击目录项可查看说明、提供方、版本、安装或创建选项。安装 Operator 时需要选择安装命名空间和批准策略（自动或手动）。
 
@@ -121,14 +121,14 @@ Helm 是 Kubernetes 的包管理器。KDO 控制台的 Helm 页面支持：
 | 现象 | 排查方向 |
 |---|---|
 | Helm 发布失败 | 检查 Chart 仓库是否可访问、values 是否合法、存储类和镜像拉取凭据是否存在 |
-| 软件目录为空或加载失败 | 检查 CatalogSource、OperatorHub 配置以及当前命名空间 |
+| 软件目录为空或加载失败 | 检查 CatalogSource、OLM 配置以及当前命名空间 |
 | 安装 Operator 后无 CSV | 检查 Subscription/OperatorGroup 是否处于正常状态，查看 `olm` 命名空间日志 |
 | Operator 无法管理 CR | 确认 CSV 状态为 `Succeeded`、CRD 已安装，且 CR 的 apiVersion/kind 正确 |
 | Operator 升级后 CR 不兼容 | 查阅升级说明和 CRD schema 变更，在测试环境验证后再升级生产 |
 
 ## 相关页面
 
-- [软件目录（Operator 目录）](/docs/admin/operators/operator-hub/)
+- [软件目录](/docs/admin/operators/operator-hub/)
 - [安装的 Operators](/docs/admin/operators/installed/)
 - [开发者视角的 Helm 应用](/docs/developer/applications/helm/)
 - [命名空间](/docs/admin/namespaces/)

@@ -17,8 +17,8 @@ status: stable
 
 | 层级 | 职责 |
 |---|---|
-| **基础设施** | 维护 Tekton Pipelines、Pipeline-as-Code、构建缓存和镜像仓库；规划升级、监控与备份 |
-| **平台能力** | 提供预装 Task、ServiceAccount、共享 PipelineResource 和常用流水线模板 |
+| **基础设施** | 维护 Tekton Pipelines、Pipelines as Code、构建缓存和镜像仓库；规划升级、监控与备份 |
+| **平台能力** | 提供预装 Task、ServiceAccount、共享工作区和常用流水线模板 |
 | **权限管理** | 控制谁能创建 Pipeline、谁只能运行、谁能审批；限制跨命名空间访问 |
 | **性能与容量** | 规划并发 PipelineRun、工作空间容量、构建节点资源和镜像拉取带宽 |
 
@@ -28,7 +28,7 @@ status: stable
 
 流水线定义随应用仓库一起维护，管理员通常只需要保证：
 
-- Tekton 与 Pipelines-as-Code 正常运行
+- Tekton 与 Pipelines as Code 正常运行
 - 仓库使用的 ServiceAccount 存在，并具备推送镜像的权限
 - 镜像仓库 Secret 已正确挂载
 - 构建所需的存储、CPU、内存没有超过命名空间配额
@@ -95,15 +95,15 @@ spec:
 
 ### 权限矩阵
 
-“管理”表示可以编辑流水线定义、手动运行和回滚；只读成员可以查看流水线、发布历史和工作负载入口，但不能修改或运行。
+“管理”表示可以编辑流水线定义、手动运行和回滚；查看角色成员可以查看流水线、发布历史和工作负载入口，但不能修改或运行。
 
 | 角色 | dev | test | stage | prod |
 |---|---|---|---|---|
 | 项目管理员 | 管理 | 管理 | 管理 | 管理 |
-| 开发人员 | 管理 | 只读 | 只读 | 只读 |
-| 测试人员 | 只读 | 管理 | 只读 | 只读 |
-| 运维人员 | 管理 | 管理 | 管理 | 管理 |
-| 只读成员 | 只读 | 只读 | 只读 | 只读 |
+| 开发者 | 管理 | 只读 | 只读 | 只读 |
+| 质量测试 | 只读 | 管理 | 只读 | 只读 |
+| 运维 | 管理 | 管理 | 管理 | 管理 |
+| 查看 | 只读 | 只读 | 只读 | 只读 |
 
 权限由控制台后端统一计算并下发到界面：无权限的环境在分支环境表中为只读，运行、回滚和保存操作都会被后端再次拒绝。修改项目成员角色后，权限最多在一个缓存周期（约 15 秒）内生效。
 
@@ -111,7 +111,7 @@ spec:
 
 分支环境的流水线文件保存在 Git 仓库中。控制台不把仓库令牌下发到浏览器，而是由后端服务账号读取项目的 Git 凭据并代为读写：
 
-- 读操作要求用户是项目成员（含只读成员）；
+- 读操作要求用户是项目成员（含查看角色成员）；
 - 写操作要求用户对目标分支所属环境有“管理”权限；
 - 后端会拒绝路径穿越、非流水线文件、在流水线中指定任意 ServiceAccount 或任意 Secret 引用（只允许 PAC 注入的 `git_auth_secret` / `pac-gitauth-*`）。
 
@@ -142,7 +142,7 @@ spec:
 
 ### 跨集群手动部署与回滚
 
-跨集群部署时，控制台会先完成环境权限校验，再通过服务令牌把请求转给 Pipelines-as-Code。服务令牌放在 `pac-manual-token` Secret 中，同时注入控制台和 PAC 控制器。使用 `kdo-install` 安装或升级时，安装器会自动生成 token，并在 `kubedo-system` 与 `pipelines-as-code` 两个命名空间创建同值 Secret，同时重启已存在的 console/PAC Deployment；手工安装时使用以下命令：
+跨集群部署时，控制台会先完成环境权限校验，再通过服务令牌把请求转给 Pipelines as Code。服务令牌放在 `pac-manual-token` Secret 中，同时注入控制台和 PAC 控制器。使用 `kdo-install` 安装或升级时，安装器会自动生成 token，并在 `kubedo-system` 与 `pipelines-as-code` 两个命名空间创建同值 Secret，同时重启已存在的 console/PAC Deployment；手工安装时使用以下命令：
 
 ```bash
 TOKEN=$(openssl rand -hex 32)
@@ -159,9 +159,9 @@ kubectl -n pipelines-as-code rollout restart deploy/pipelines-as-code-controller
 ### 升级顺序
 
 1. 应用新版 KDC 清单（RBAC、Repository 与工作负载 webhook，确认包含 `vworkloadsa` 且规则覆盖 `tasks`/`pipelines`）；
-2. 升级 Pipelines-as-Code（部署 ServiceAccount、用户 SA/标记清理、init 环境授权、按环境初始化）；
+2. 升级 Pipelines as Code（部署 ServiceAccount、用户 SA/标记清理、init 环境授权、按环境初始化）；
 3. 升级控制台；
-4. 重新应用流水线模板（`kubebo-cm`），确认只有部署模板使用 `kdc-deployer`；
+4. 重新应用流水线模板（`kubedo-cm.yaml`），确认只有部署模板使用 `kdc-deployer`；
 5. 先以 `REPOSITORY_GUARD_AUDIT_ONLY` 和 `PIPELINE_GUARD_AUDIT_ONLY` 观察准入日志，再切换为拒绝。
 
 ### 验证与排障
@@ -196,7 +196,7 @@ kubectl auth can-i create pods -n <project> \
 
 ### 如何限制用户只能运行特定流水线
 
-使用 RBAC 控制 `pipelines` 的 `create/update/delete` 权限，只授予 `pipelineruns` 的 `create` 权限；再通过命名空间和 ServiceAccount 隔离。不要给业务用户集群级 Tekton 权限。
+平台按应用项目成员角色和环境类型统一判定流水线权限，不要通过直接授予 Tekton RBAC 绕过项目角色或环境护栏。若只想让成员查看流水线，请在项目中分配“查看”角色；若只允许特定人员手动运行或部署，由项目管理员调整其在项目中的角色，或在分支环境中关闭自动触发并确认目标环境权限。只有自动化控制器或专用 ServiceAccount 场景才使用最小化的 Tekton RBAC，并纳入环境准入审计。
 
 ### 如何检查 Tekton 组件是否正常
 
@@ -210,4 +210,4 @@ kubectl get pipelinerun -A
 
 ### 部署流水线放在哪里，升级后需要重新部署吗
 
-平台预装的流水线通常放在 `pipelines-as-code` 或平台指定的命名空间，由安装器/升级流程维护。自定义流水线应放在业务仓库或独立的 GitOps 仓库中；升级 Tekton 后不需要重新创建业务 PipelineRun，但需要确认 Task 的 `apiVersion` 和准入 webhook 兼容。
+平台预置的构建/部署模板 ConfigMap 位于 `kubedo` 命名空间，由安装器/升级流程维护；Pipelines as Code 控制器位于 `pipelines-as-code` 命名空间。自定义流水线应放在业务仓库或独立的 GitOps 仓库中；升级 Tekton 后不需要重新创建业务 PipelineRun，但需要确认 Task 的 `apiVersion` 和准入 webhook 兼容。

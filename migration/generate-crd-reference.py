@@ -65,7 +65,7 @@ INTERNAL_PREFIXES = ("Image", "ImageStream")
 KIND_DESCRIPTIONS = {
     "AppEnv": "项目环境，定义环境类型、目标集群以及删除时是否清理命名空间。",
     "AppProject": "应用项目，定义项目成员以及删除时是否清理命名空间。",
-    "Cluster": "纳管集群的连接、默认域名、监控日志地址、镜像仓库与 OIDC 配置。",
+    "Cluster": "纳管集群的连接、默认域名、监控日志地址、告警/监控认证、镜像仓库与 OIDC 配置。",
     "Group": "用户组，映射 IdP 的 groups claim，并作为 RBAC 授权主体。",
     "User": "平台用户，保存 OIDC 身份、联系方式与启用状态。",
     "KdcCertificate": "证书分发对象，按域名和集群把 TLS Secret 分发到目标命名空间。",
@@ -159,7 +159,8 @@ def field_table(properties: dict, required: list[str]) -> str:
     required_set = set(required or [])
     for name in sorted(properties):
         field = properties[name] or {}
-        desc = md(truncate(field.get("description") or "—", 280))
+        raw_desc = normalize(field.get("description") or "—")
+        desc = raw_desc.replace("|", "\\|") if name == "fieldPath" else md(raw_desc)
         rows.append(
             f"| `{name}` | `{type_name(field)}` | "
             f"{'是' if name in required_set else '否'} | {desc} |"
@@ -179,6 +180,8 @@ def nested_sections(kind: str, properties: dict, level: int = 1) -> list[str]:
         return []
     out: list[str] = []
     for name in sorted(properties):
+        if kind == "Cluster" and name in {"clusterAlertManagerAuth", "clusterMeteringAuth"}:
+            continue
         field = properties[name] or {}
         schema = field
         if field.get("type") == "array":
@@ -195,6 +198,56 @@ def nested_sections(kind: str, properties: dict, level: int = 1) -> list[str]:
         out.append("")
         out.extend(nested_sections(kind, children, level + 1))
     return out
+
+
+CLUSTER_AUTH_BLOCK = """`clusterAlertManagerAuth` 与 `clusterMeteringAuth` 均为对象，认证配置结构相同：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `secretRef` | `object` | 是 | 引用保存认证凭据的 Secret。 |
+| `secretRef.name` | `string` | 否 | Secret 名称（同一命名空间内唯一）；实际使用时需提供有效名称。 |
+| `secretRef.namespace` | `string` | 否 | Secret 所在命名空间，必须为 `kubedo-system`。 |
+| `type` | `string` | 否 | 认证类型，目前仅支持 `basic`，默认 `basic`；Secret 需包含 `username`、`password` 两个键。 |"""
+
+REPO_GIT_PROVIDER_ENUM = """`git_provider.type` 枚举值（以 CRD 定义为准）：
+
+| 枚举值 | 说明 |
+|---|---|
+| `github` | GitHub.com 或 GitHub Enterprise |
+| `gitlab` | GitLab.com 或自托管 GitLab |
+| `bitbucket-datacenter` | Bitbucket Data Center（自托管） |
+| `bitbucket-cloud` | Bitbucket Cloud（bitbucket.org） |
+| `gitea` | Gitea 实例（保留用于向后兼容，与 Forgejo 为兼容别名） |
+| `forgejo` | Forgejo 实例 |
+| `gitee` | Gitee.com 或 Gitee Enterprise |
+| `codeup` | 阿里云 Codeup（codeup.aliyun.com） |"""
+
+REPO_GIT_PROVIDER_TYPE_DESC = "Type of git provider. Determines which Git provider API and authentication flow to use. Supported values: `github`、`gitlab`、`bitbucket-datacenter`、`bitbucket-cloud`、`gitea`、`forgejo`、`gitee`、`codeup`；含义见下方枚举说明。"
+
+
+def add_special_sections(kind: str, markdown: str) -> str:
+    if kind == "Repository":
+        marker = "### git_provider 字段"
+        start = markdown.find(marker)
+        if start != -1:
+            next_section = markdown.find("\n### ", start + len(marker))
+            end = next_section if next_section != -1 else len(markdown)
+            section = markdown[start:end]
+            row_re = re.compile(r"(?m)^\| `type` \| `string` \| 否 \|.*\|$")
+            row = f"| `type` | `string` | 否 | {REPO_GIT_PROVIDER_TYPE_DESC} |"
+            section, count = row_re.subn(lambda m: row, section, count=1)
+            if count == 0:
+                print("WARN: Repository git_provider.type row not found", file=sys.stderr)
+            if next_section != -1:
+                markdown = markdown[:start] + section + "\n" + REPO_GIT_PROVIDER_ENUM + "\n" + markdown[next_section:]
+            else:
+                markdown = markdown[:start] + section + "\n" + REPO_GIT_PROVIDER_ENUM + "\n"
+    if kind == "Cluster":
+        if "\n### Status\n" in markdown:
+            markdown = markdown.replace("\n### Status\n", "\n" + CLUSTER_AUTH_BLOCK + "\n\n### Status\n", 1)
+        else:
+            markdown = markdown.rstrip("\n") + "\n\n" + CLUSTER_AUTH_BLOCK + "\n"
+    return markdown
 
 
 def render_crd(crd: dict) -> tuple[str, dict]:
@@ -237,7 +290,10 @@ def render_crd(crd: dict) -> tuple[str, dict]:
     else:
         lines.append("该 CRD 未定义 `status` 字段，或状态由控制器以其他资源记录。\n")
 
-    return "\n".join(lines).rstrip() + "\n", {
+    markdown = "\n".join(lines).rstrip() + "\n"
+    markdown = add_special_sections(kind, markdown)
+
+    return markdown, {
         "kind": kind,
         "group": spec["group"],
         "version": version_name(spec),
@@ -257,11 +313,11 @@ def write_index(rows: list[dict]) -> None:
         "doc_type: reference",
         "audience: [admin, developer]",
         "owner: docs-team",
-        "last_reviewed: 2026-11-23",
+        "last_reviewed: 2026-12-22",
         "status: stable",
         "---",
         "",
-        "本页由 CRD 清单生成，字段以对应版本的 OpenAPI schema 为准。升级 KDC 或 PAC 后应重新生成。",
+        "本页由 CRD 清单生成，字段以对应版本的 OpenAPI schema 为准；如与集群实际 CRD 定义不一致，以 CRD 定义（集群中的 CRD OpenAPI schema）为准。升级 KDC 或 PAC 后应重新生成。",
         "",
         "## 用户与平台资源",
         "",
@@ -325,11 +381,11 @@ def write_group_page(filename: str, title: str, description: str, position: int,
         "doc_type: reference",
         "audience: [admin, developer]",
         "owner: docs-team",
-        "last_reviewed: 2026-11-23",
+        "last_reviewed: 2026-12-22",
         "status: stable",
         "---",
         "",
-        "本页由 CRD 清单生成。字段以对应版本的 OpenAPI schema 为准；`metadata` 等标准字段不再重复。",
+        "本页由 CRD 清单生成。字段以对应版本的 OpenAPI schema 为准；如与集群实际 CRD 定义不一致，以 CRD 定义（集群中的 CRD OpenAPI schema）为准；`metadata` 等标准字段不再重复。",
         "",
     ]
     for item in items:

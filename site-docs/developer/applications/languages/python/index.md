@@ -1,6 +1,6 @@
 ---
 title: "Python 项目部署"
-description: "在 KDO 中通过 Python 3.9/3.11/3.12/3.13 开发模板（django、fastapi、flask）创建和部署 Python 应用。"
+description: "在 KDO 中通过 Python 开发模板（django、fastapi、flask）创建和部署 Python 应用。"
 sidebar_position: 3
 doc_type: explanation
 audience: [developer]
@@ -11,19 +11,13 @@ status: stable
 
 ## 概述
 
-KDO 当前为 Python 提供 **3.9、3.11、3.12、3.13** 四个版本，以及 **`django`、`fastapi`、`flask`** 三个开发模板。模板名就是框架名，不再使用旧文档中的 `python-django` 等带语言前缀的写法。
+KDO 通过 Python 开发模板创建和部署 Python 应用，常见开发模板为 **`django`、`fastapi`、`flask`**。
 
 选择模板后，平台会生成对应的示例项目、Dockerfile、部署清单和流水线，使用 Python 依赖安装和 Web 服务启动方式。
 
-## 可选版本与模板
+## 版本与模板选择
 
-| 开发语言 | 可选版本 | 开发模板 | 说明 |
-|---|---|---|---|
-| Python | 3.9、3.11、3.12、3.13 | `django` | Django 项目 |
-| Python | 3.9、3.11、3.12、3.13 | `fastapi` | FastAPI ASGI 服务 |
-| Python | 3.9、3.11、3.12、3.13 | `flask` | Flask WSGI 服务 |
-
-版本应按项目依赖兼容性选择。新建项目建议使用较新版本；已有项目如果依赖仅支持特定版本，请选择匹配版本。
+可用版本和开发模板见[语言与开发模板](/docs/developer/applications/languages/)矩阵，由集群开发模板 ConfigMap 动态提供；请以创建表单的实际下拉为准。版本应按项目依赖兼容性选择。
 
 ## 创建与配置
 
@@ -48,10 +42,6 @@ KDO 当前为 Python 提供 **3.9、3.11、3.12、3.13** 四个版本，以及 *
 - **资源限制**：Python 服务内存占用受 worker 数量影响，调整 worker 时同步检查容器内存 limits。
 
 ## 常见问题
-
-### 为什么模板名称不再带 `python-` 前缀？
-
-当前控制台直接显示框架名：`django`、`fastapi`、`flask`。旧文档中的 `python-django` 等名称已不适用于当前表单。
 
 ### 启动后报端口或依赖错误？
 

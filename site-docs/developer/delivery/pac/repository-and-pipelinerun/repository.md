@@ -45,13 +45,12 @@ EOF
 - 每当来自 URL `https://github.com/<repository>/<project>` 的事件到达时，Pipelines as Code 会匹配它，检出仓库内容，然后与 `.tekton/` 目录中的 PipelineRun 定义进行匹配
 
 **重要约束**：
-- Repository CR 必须创建在与流水线运行相同的命名空间中，不能跨命名空间
-- 如果多个 Repository CR 匹配同一事件，Pipelines as Code 只处理最早的那个
-- 如果需要匹配特定命名空间，添加注解：`pipelinesascode.tekton.dev/target-namespace: "<mynamespace>"`
+- 普通 Repository CR 必须创建在目标 PipelineRun 运行的同一命名空间中，不能跨命名空间引用；PipelineRun 也只能在 Repository CR 所在命名空间中创建。不要将普通 Repository CR 创建在控制器所在的 `pipelines-as-code` 命名空间（该命名空间只允许用于下面的全局 Repository CR）。
+- 如果多个 Repository CR 匹配同一事件，Pipelines as Code 只处理最早的那个；在 PipelineRun 中添加注解 `pipelinesascode.tekton.dev/target-namespace: "<mynamespace>"` 可以将匹配限定到指定命名空间的 Repository CR。
 
-## 创建全局 Repository CR
+## 创建全局 Repository CR（技术预览）
 
-可选地，可以在 `pipelines-as-code` 命名空间中创建一个全局 Repository CR（命名为 `pipelines-as-code`）。此 CR 中的设置将默认应用于所有其他 Repository CR。
+可选地，可以在控制器所在的 `pipelines-as-code` 命名空间中创建一个全局 Repository CR（默认命名为 `pipelines-as-code`）。此 CR 用于提供全局默认设置，本身不用于运行 PipelineRun；命名空间级 Repository CR 中显式配置的字段优先于全局值，空字段才会继承全局设置。全局 Repository CR 的 `git_provider.type` 需要与继承它的命名空间级 Repository 的类型一致；凭证从全局 Repository CR 所在命名空间读取，不允许通过命名空间级 Repository 覆盖 `git_provider.url` 将全局凭证重定向到其他端点。
 
 **示例**：
 
@@ -63,6 +62,7 @@ metadata:
   name: pipelines-as-code
 spec:
   git_provider:
+    type: gitlab
     secret:
       name: "gitlab-webhook-config"
       key: "provider.token"
@@ -72,7 +72,7 @@ spec:
 EOF
 ```
 
-> **注意**：全局 Repository CR 是目前的技术预览功能（Technology Preview），生产环境不推荐使用。
+> **注意**：全局 Repository CR 目前是技术预览功能（Technology Preview），生产环境使用前请评估影响。
 
 ## 设置并发限制
 
@@ -143,9 +143,10 @@ spec:
 
 ### 解析规则
 
-- 如果同时定义了 `value` 和 `secret_ref`，Pipelines as Code 使用 `value`
-- 如果 `params` 部分没有 `name`，不解析该参数
-- 如果有多个同名 `params`，使用最后一个
+- 如果同时定义了 `value` 和 `secret_ref`，Pipelines as Code 使用 `value`，不会读取 `secret_ref` 指向的 Secret，也不会把 `secret_ref` 当作 `value` 缺失时的回退值
+- 如果既没有定义 `value` 也没有定义 `secret_ref`，且没有通过 GitOps 命令覆盖，该参数保持未展开的 `{{ param }}` 形式
+- 如果 `params` 条目没有 `name`，不解析该参数
+- 如果有多个同名 `params` 且都没有 filter，使用最后一个
 
 ### CEL 条件过滤
 
@@ -159,6 +160,6 @@ spec:
       filter: pac.event_type == "pull_request"
 ```
 
-当有多个同名参数且不同 filter 时，Pipelines as Code 使用第一个匹配 filter 的参数。这样可以按不同事件类型扩展不同值，例如结合 push 和 pull request 事件。
+当有多个同名参数且配置了不同 `filter` 时，Pipelines as Code 使用第一个 filter 匹配的参数。这样可以按不同事件类型扩展不同值，例如结合 push 和 pull request 事件。
 
 ---

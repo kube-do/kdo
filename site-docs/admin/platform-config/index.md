@@ -99,12 +99,23 @@ Console 登录方式、OIDC 以及 KDC 用户/组同步均在此配置。主要�
 
 | 配置项 | 适用对象 | 说明 |
 |---|---|---|
-| Console 登录方式 | 控制台 | 使用默认（openshift）、`openshift`（OpenShift OAuth）、`oidc`（外部 OIDC）或 `disabled`（关闭登录，仅开发）；留空按 `openshift` 处理 |
-| OIDC Issuer URL | 共享 | 身份提供商 Issuer。Console 用于登录；KDC 会解析 Keycloak Realm 或 Casdoor 配置并写入 `kdo-info`。Keycloak 的地址通常包含 `/realms/<realm>`。旧字段 `auth.oidcIssuer` 会自动迁移为 `issuerURL`。示例：`https://keycloak.example.com/realms/kubedo`。属于高风险管理字段；修改后需重启 KDC 和 Console |
-| OIDC Client ID | 共享 | Console 登录客户端 ID；KDC 使用 Casdoor 时若未单独配置 clientID 会回退使用该值，示例 `console` |
-| OIDC Client Secret | 共享 Secret | OIDC 客户端密钥，明文保存在配置中但界面不回显；留空表示保留已保存的值，也可改用 `clientSecretFile` |
-| OIDC/Casdoor CA 文件 | 共享 | Console 和 KDC 都会读取的 CA 文件路径；留空时 KDC 连接 Casdoor/Keycloak 会跳过 TLS 校验。示例 `/etc/oidc/ca.crt`，该文件必须在两个 Pod 内都存在 |
-| 登出后跳转地址 | 控制台 | 用户退出登录后的跳转 URL |
+| Console 登录方式（`auth.userAuth`） | 控制台 | 使用默认（openshift）、`openshift`（OpenShift OAuth）、`oidc`（外部 OIDC）或 `disabled`（关闭登录，仅开发）；留空按 `openshift` 处理 |
+| OIDC Issuer URL（`auth.issuerURL`） | 共享 | 身份提供商 Issuer。Console 用于登录；KDC 会解析 Keycloak Realm 或 Casdoor 配置并写入 `kdo-info`。Keycloak 的地址必须包含 `/realms/<realm>`。旧字段 `auth.oidcIssuer` 会自动迁移为 `issuerURL`。示例：`https://keycloak.example.com/realms/kubedo`。属于高风险管理字段；修改后需重启 KDC 和 Console |
+| OIDC Client ID（`auth.clientID`） | 共享 | Console 登录客户端 ID；KDC 使用 Casdoor 时若未单独配置 `casdoorClientID` 会回退使用该值，示例 `console` |
+| OIDC Client Secret（`auth.clientSecret`） | 共享 Secret | OIDC 客户端密钥；界面不回显，留空表示保留已保存的值。明文保存在配置中，不建议长期使用；优先改用 `clientSecretFile` 或外部 Secret |
+| OIDC Client Secret 文件（`auth.clientSecretFile`） | 控制台 | Console 从 Pod 内文件读取 OIDC 客户端密钥，与 `clientSecret` 二选一。示例 `/etc/console-secrets/client-secret`（`kubedo-system/console-secrets` 的 `client-secret` 键）。该字段需在 **高级 YAML** 中配置 |
+| OIDC/Casdoor CA 文件（`auth.oauthEndpointCAFile`） | 共享 | Console 和 KDC 都会读取的 CA 文件路径；留空时使用系统根证书校验 TLS，不会跳过校验。示例 `/etc/oidc/ca.crt`，该文件必须在两个 Pod 内都存在 |
+| 登出后跳转地址（`auth.logoutRedirect`） | 控制台 | 用户退出登录后的跳转 URL |
+| KDC 用户同步 Provider（`auth.oidcProvider`） | KDC | 选择 KDC 用户/组同步使用的身份提供方：`keycloak`、`dex` 或 `casdoor`，必须与 `issuerURL` 指向的 IdP 类型一致。未配置时 KDC 会报 `unsupported oidc provider`。切换后需重启 KDC |
+| 用户组前缀（`auth.groupsPrefix`） | 共享 | 必须与 kube-apiserver 的 `groups.prefix` 完全一致，KDO 默认安装通常为 `kdo:`；KDC 用它把 IdP 组名转换为最终 `groupName` 和 RBAC Group subject。需在 **高级 YAML** 中配置；留空表示 apiserver 未配置前缀 |
+| Keycloak Admin URL（`auth.keycloakAdminURL`） | KDC | Keycloak Admin API 地址，默认 `https://keycloak.kubedo-system.svc`；修改后需重启 KDC。生产环境必须使用 HTTPS；`http://` 地址仅在本地开发设置 `KDO_ALLOW_INSECURE_KEYCLOAK_HTTP=true` 时才允许 |
+| Keycloak 管理员用户名（`auth.keycloakAdminUser`） | KDC | KDC 调用 Keycloak Admin API 的用户名；留空回退读取 `kubedo-system/keycloak-env-vars` 的 `KEYCLOAK_ADMIN` |
+| Keycloak 管理员密码（`auth.keycloakAdminPassword`） | KDC Secret | KDC 调用 Keycloak Admin API 的密码；界面不回显，留空回退读取 `kubedo-system/keycloak` Secret 的 `admin-password`。不建议在配置中明文长期保存，优先使用外部 Secret 回退 |
+| Casdoor 服务地址（`auth.casdoorEndpoint`） | KDC | Casdoor 服务地址；留空回退到 `auth.issuerURL`，两者都为空时 Casdoor 同步失败 |
+| Casdoor 组织（`auth.casdoorOrganization`） | KDC | 向该 Casdoor 组织同步用户；Casdoor 模式下必填，不能使用不允许新增用户的 `built-in` 组织 |
+| Casdoor Client ID / Client Secret（`auth.casdoorClientID` / `auth.casdoorClientSecret`） | KDC | 可选独立凭据，留空分别回退到 `auth.clientID` / `auth.clientSecret`；这两个字段不在表单中，需在 **高级 YAML** 配置 |
+| Dex gRPC 地址（`auth.dexGrpcEndpoint`） | KDC | Dex gRPC API 地址，默认 `dex.kubedo-system.svc:5557`，格式为 `host:port` |
+| Dex gRPC CA / 客户端证书 / 私钥 | KDC | `auth.dexGrpcCACert`、`auth.dexGrpcClientCert`、`auth.dexGrpcClientKey`；留空 CA 会以 insecure gRPC 连接（仅建议测试），客户端证书和私钥必须成对配置 |
 
 修改认证配置前，请确认身份提供商、Kubernetes API Server 和 Console 三方的 Issuer、Client ID、Client Secret 和回调地址一致，否则可能导致无法登录或 KDC 无法同步用户/组。修改后通过“应用并重启 Console”和“重启 KDC”使配置生效。
 
@@ -114,12 +125,30 @@ Harbor 连接与 KDC 旧镜像清理策略：
 
 | 配置项 | 适用对象 | 说明 |
 |---|---|---|
-| Harbor 地址 | 共享 | 内置或外部 Harbor 的访问地址；留空时 KDC 回退读取 `harbor/harbor-core` 的 `EXT_ENDPOINT`。示例 `https://harbor.example.com` |
-| Harbor 管理员用户名 | KDC | 默认 `admin`；仅在同时设置地址和密码时生效；修改后需重启 KDC |
-| Harbor 管理员密码 | KDC Secret | 留空时回退读取 `harbor-core` 的 `HARBOR_ADMIN_PASSWORD`；明文保存在配置中，界面不回显；修改后需重启 KDC |
-| 启用旧镜像清理 | KDC | 默认关闭；启用后按标签保留策略和系统 GC 清理旧镜像 |
-| 策略对齐周期 | KDC | Go duration，例如 `6h`；默认或非法值按 `6h` 处理 |
-| 清理触发频率 | KDC | 默认（Daily）、Hourly、Daily、Weekly 或自定义 Cron 表达式 |
+| Harbor 地址（`registry.registryURL`） | 共享 | 内置或外部 Harbor 的访问地址；留空时 KDC 回退读取 `harbor/harbor-core` 的 `EXT_ENDPOINT`。示例 `https://harbor.example.com` |
+| Harbor 管理员用户名（`registry.registryUser`） | KDC | 默认 `admin`；仅在同时设置地址和密码时生效；修改后需重启 KDC |
+| Harbor 管理员密码（`registry.registryPassword`） | KDC Secret | 留空时回退读取 `harbor-core` 的 `HARBOR_ADMIN_PASSWORD`；界面不回显；明文保存在配置中，建议改用外部 Secret `kubedo-system/console-secrets` 的 `registry-password` 键；修改后需重启 KDC |
+| 启用旧镜像清理（`registry.imageCleanup.enabled`） | KDC | 总开关，默认关闭。开启后 KDC 为托管 Harbor 项目下发 tag 保留策略并管理系统级 GC；关闭时只清理 KDC 曾管理的策略，不会创建新策略 |
+| 策略对齐周期（`registry.imageCleanup.reconcileInterval`） | KDC | KDC 重新对齐 Harbor 清理策略的周期，Go duration 格式，例如 `6h`，默认或非法值按 `6h` 处理；它不是 Harbor 执行清理的周期 |
+| 清理触发频率（`registry.imageCleanup.scheduleType`） | KDC | Harbor 保留策略触发频率：`Hourly`、`Daily`（默认）、`Weekly` 或 `Custom`（自定义 Cron） |
+| 清理 Cron（`registry.imageCleanup.cron`） | KDC | 仅 `scheduleType=Custom` 时必填。支持 5 段（分 时 日 月 周，自动补 0 秒）或 6 段（秒 分 时 日 月 周）；6 段时秒字段必须为 `0`。时间使用 Harbor 服务器时区，例如 `0 2 * * * *` 表示每天 02:00；5 段 `0 2 * * *` 等价 |
+| 保留最近推送数量（`registry.imageCleanup.keepLastPushed`） | KDC | 每个仓库保留最近被 push 的 N 个 artifact；`0` 表示不启用该规则。若数量规则和天数规则都为 0，KDC 按保留最近 10 个处理 |
+| 保留最近推送天数（`registry.imageCleanup.keepDaysSinceLastPush`） | KDC | 保留最近 N 天内被 push 的 artifact，`0` 表示不启用；与数量规则是并集关系 |
+| 保护 Tag（`registry.imageCleanup.protectTags`） | KDC | 永不清理的 tag 表达式列表，支持通配符（如 `v*`、`release-*`）。未配置时使用默认列表 `latest, main, master, prod, stable, v*, release-*`；显式空数组表示取消所有保护 |
+| 包含的 Harbor 项目（`registry.imageCleanup.includeProjects`） | KDC | 仅对列出的 Harbor 项目生效；留空表示所有 KDC 托管项目 |
+| 排除的 Harbor 项目（`registry.imageCleanup.excludeProjects`） | KDC | 排除的 Harbor 项目，优先级高于 `includeProjects` |
+| 演练模式（`registry.imageCleanup.dryRun`） | KDC | 开启后只计算并记录将要下发的策略变更，不写入 Harbor；建议首次启用前开启并观察日志 |
+| 保护 ImageStream 使用的 Tag（`registry.imageCleanup.protectImageStreamTags`） | KDC | 默认开启；将环境命名空间内 ImageStream `spec.tags` 引用的 tag 自动追加到保护列表 |
+| 启用 Harbor GC（`registry.imageCleanup.gc.enabled`） | KDC | 是否由 KDC 管理 Harbor 系统级垃圾回收调度，默认关闭；仅在旧镜像清理总开关开启时生效 |
+| 删除 Untagged Artifact（`registry.imageCleanup.gc.deleteUntagged`） | KDC | 回收 untagged artifact 和无引用 blob；使用 `latest` 等浮动 tag 时建议开启 |
+| GC 触发频率（`registry.imageCleanup.gc.scheduleType`） | KDC | Harbor GC 调度频率：`Hourly`、`Daily`（默认）、`Weekly` 或 `Custom`（自定义 Cron） |
+| GC Cron（`registry.imageCleanup.gc.cron`） | KDC | `gc.scheduleType=Custom` 时必填；Cron 规则与清理 Cron 相同：5 段自动补秒，6 段秒字段必须为 `0`，使用 Harbor 服务器时区 |
+
+:::note
+
+Cron 只描述 Harbor 执行保留策略/GC 的时间；`reconcileInterval` 控制 KDC 多久重新对齐一次策略。两者含义不同，配置前请确认 Harbor 服务器时区。
+
+:::
 
 ### 监控与证书
 
@@ -173,6 +202,24 @@ Harbor 连接与 KDC 旧镜像清理策略：
 - **丢弃 YAML 修改**：放弃当前 YAML 编辑内容，恢复最近一次保存的配置；
 - 保存前会展示校验结果；有错误时阻止应用，警告可确认后继续。
 
+### 仅 YAML 可修改的字段
+
+以下字段不在页面表单中提供，需要在 **高级 YAML** 中编辑：
+
+| 字段 | 说明 |
+|---|---|
+| `auth.clientSecretFile` | 从 Console Pod 内文件读取 OIDC Client Secret，与 `auth.clientSecret` 二选一 |
+| `auth.groupsPrefix` | KDC 使用的组前缀，必须与 kube-apiserver 的 `groups.prefix` 一致（默认 `kdo:`） |
+| `auth.casdoorClientID` / `auth.casdoorClientSecret` | Casdoor 独立客户端凭据，留空回退到 `auth.clientID` / `auth.clientSecret` |
+| `customization.developerCatalog` | Developer Catalog 分类和子目录类型，包含任意深度的分类树 |
+| `customization.perspectives` | 视角可见性配置，包含 `accessReview`、`pinnedResources` 等嵌套结构 |
+| `customization.capabilities` | 启用的能力列表（枚举数组） |
+| `customization.logos` | 多主题 Logo 配置（包含 ConfigMap 引用） |
+| `proxy.services` | 插件代理服务列表，包含 `endpoint`、`consoleAPIPath`、CA 和授权开关 |
+| `contentSecurityPolicy` | CSP 指令 map，支持 `default-src`、`img-src`、`font-src`、`script-src`、`style-src`、`connect-src` |
+
+以下旧字段或调试字段也不在表单中，不建议通过界面配置：`managedClusterConfigFile` 为多集群遗留字段；`clusterInfo.k8sModeOffClusterSkipVerifyTls` 仅用于 off-cluster 本地调试且会跳过 API Server 证书校验。
+
 ## 校验与变更预览
 
 点击 **校验** 后，页面显示“N 个错误、M 个警告、K 个提示”，并可打开问题列表定位字段。常见错误包括：URL 格式错误、必填项为空、端口非法、OIDC 参数不完整、依赖字段冲突。
@@ -187,9 +234,10 @@ Harbor 连接与 KDC 旧镜像清理策略：
 
 ## 凭据与安全
 
-平台配置中的 OIDC Client Secret、Harbor 管理员密码等敏感字段在页面中不回显明文，字段说明会标注存储方式、风险级别和影响组件。
+平台配置中的 OIDC Client Secret、Keycloak 管理员密码、Harbor 管理员密码等敏感字段在页面中不回显明文，字段说明会标注存储方式、风险级别和影响组件。
 
-- 不要把不在上述字段说明中的密钥直接写入普通配置或代码仓库；
+- 敏感凭据优先使用 `auth.clientSecretFile` 等文件引用，或使用外部 Secret：`kubedo-system/console-secrets` 的 `client-secret`、`registry-password` 键会被 KDC 覆盖读取；Keycloak 管理员密码留空时会回退读取 `kubedo-system/keycloak` 的 `admin-password`。不建议在平台配置中明文长期保存凭据；
+- 不要把密钥写入普通 ConfigMap、代码仓库、工单或聊天记录；如必须临时保存在配置对象中，应限制读取权限、纳入集群备份和变更审计，并在使用后尽快轮换和迁移到 Secret/文件；
 - 修改身份认证和镜像仓库配置后，按提示重启 Console 与 KDC；
 - 操作前记录当前配置或使用界面“查看差异”，避免误改；
 - 建议在维护窗口执行“应用并重启 Console”，因为页面会短暂不可用。
@@ -236,11 +284,18 @@ registry: {}
 | `userAuth` | string | 用户认证方式：`oidc`、`openshift` 或 `disabled`（仅开发） |
 | `k8sAuth` | string | Kubernetes API 认证方式，当前使用 `oidc` |
 | `clientID` | string | OIDC Client ID，需与身份提供商和 API Server 配置一致 |
-| `clientSecret` / `clientSecretFile` | string | OIDC Client Secret 或其文件路径，二选一 |
+| `clientSecret` / `clientSecretFile` | string | OIDC Client Secret 或其文件路径，二选一；优先使用文件引用或 `console-secrets` Secret |
+| `oauthEndpointCAFile` | string | OIDC/Casdoor CA 文件路径，Console 与 KDC 共读 |
 | `issuerURL` | string | OIDC Issuer URL，需与身份提供商和 API Server 配置一致；旧字段 `oidcIssuer` 会迁移 |
 | `oidcExtraScopes` | []string | 附加 Scope，默认包含 `openid,email,profile,groups` |
 | `logoutRedirect` | string | 退出登录后的跳转地址 |
 | `inactivityTimeoutSeconds` | int | 无操作登出时间；低于 300 秒会被忽略 |
+| `oidcProvider` | string | KDC 用户同步 Provider，`keycloak`、`dex` 或 `casdoor` |
+| `groupsPrefix` | string | 组前缀，必须与 kube-apiserver 的 `groups.prefix` 一致 |
+| `keycloakAdminURL` / `keycloakAdminUser` / `keycloakAdminPassword` | string | Keycloak Admin API 地址、管理员用户名和密码；用户名/密码留空会回退到集群内 ConfigMap/Secret |
+| `casdoorEndpoint` / `casdoorOrganization` | string | Casdoor 服务地址和组织；组织必填 |
+| `casdoorClientID` / `casdoorClientSecret` | string | Casdoor 独立客户端凭据；留空回退到 `clientID` / `clientSecret` |
+| `dexGrpcEndpoint` / `dexGrpcCACert` / `dexGrpcClientCert` / `dexGrpcClientKey` | string | Dex gRPC 地址与 TLS/mTLS 文件路径 |
 
 ### monitoringInfo
 
@@ -251,7 +306,9 @@ registry: {}
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `registryURL` | string | Harbor 地址；内置环境可从 `harbor` 命名空间的 `harbor-core` ConfigMap 读取 |
-| `registryPassword` | string | Harbor 管理员密码；内置环境可从 `harbor-core` Secret 读取 |
+| `registryUser` | string | Harbor 管理员用户名，默认 `admin` |
+| `registryPassword` | string | Harbor 管理员密码；内置环境可从 `harbor-core` Secret 读取，也可使用 `console-secrets` 的 `registry-password` 键 |
+| `imageCleanup` | object | 旧镜像清理配置，包含 `enabled`、`reconcileInterval`、`scheduleType`、`cron`、`keepLastPushed`、`keepDaysSinceLastPush`、`protectTags`、`includeProjects`、`excludeProjects`、`dryRun`、`protectImageStreamTags` 和 `gc`（`enabled`、`deleteUntagged`、`scheduleType`、`cron`） |
 
 ### managedClusterConfigFile
 

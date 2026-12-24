@@ -1,6 +1,6 @@
 ---
-title: "KDO 平台结合 GitFlow 进行应用开发"
-description: "在现代软件开发中，特别是多人协作的开发环境中，选择适合的 Git 分支策略对项目的成功至关重要。 不同的团队规模、项目复杂度和发布频率都可能需要不同的分支策略。 常见的 Git 分支策略包括 Git Flow、GitHub Flow 和 Trunk Based Development (主干开发)。 本文将深入分析这些"
+title: "KDO 平台结合 Git Flow 进行应用开发"
+description: "在多人协作开发中选择合适的 Git 分支策略：介绍 Git Flow、GitHub Flow 和 Trunk Based Development（主干开发）的适用场景、优缺点与落地实践。"
 sidebar_position: 1
 doc_type: explanation
 audience: [developer]
@@ -17,7 +17,7 @@ status: stable
 不同的团队规模、项目复杂度和发布频率都可能需要不同的分支策略。
 常见的 Git 分支策略包括 [Git Flow](#1-git-flow)、[GitHub Flow](#2-github-flow) 和 [Trunk Based Development (主干开发)](#3-trunk-based-development-主干开发)。
 本文将深入分析这些分支策略的优缺点，并探讨如何根据团队规模和项目需求选择合适的工作流程。
-我们还通过KDO平台和对应的 Git 分支策略进行结，同时，我们将提供相应的代码示例和最佳实践，帮助团队避免常见的协作问题。
+我们还将结合 KDO 平台介绍对应的 Git 分支策略，并提供相应的代码示例和最佳实践，帮助团队避免常见的协作问题。
 
 :::
 
@@ -71,7 +71,7 @@ status: stable
 3. **自动化部署：** 对于使用 `GitHub Flow` 或 `Trunk Based Development` 的团队，自动化部署可以大大减少发布风险。
 
 <div align=center>
-<img src="imgs/git-flow.webp"  alt=""/>
+<img src="imgs/git-flow.webp" alt="Git 分支策略示意图" />
 </div>
 
 ## 总结

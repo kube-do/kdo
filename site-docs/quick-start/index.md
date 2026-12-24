@@ -1,278 +1,167 @@
 ---
 title: "快速入门"
-description: "KDO （Kubernetes DevOps Platform）是一个面向云原生应用开发和运维的一站式平台。它整合了应用管理、CI/CD、可观测性、权限控制等能力，帮助团队高效地在 Kubernetes 上交付应用。"
+description: "从获取 KDO 控制台访问信息开始，创建第一个 Git 应用，完成构建、部署并验证访问。"
 sidebar_position: 1
 doc_type: tutorial
 audience: [developer, admin]
 owner: docs-team
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-## 欢迎使用 KDO 平台
 
-**KDO**（Kubernetes DevOps Platform）是一个面向云原生应用开发和运维的一站式平台。它整合了应用管理、CI/CD、可观测性、权限控制等能力，帮助团队高效地在 Kubernetes 上交付应用。
+KDO（Kubernetes DevOps Platform）是基于 Kubernetes 的应用交付平台。本教程帮助你在当前 KDO 集群中完成首个应用的创建、构建、部署和访问。
 
-### 本指南包含什么？
+## 本教程包含什么
 
-本快速入门指南将引导你：
+本教程按实际操作顺序覆盖：
 
-- ✅ **了解 KDO 的核心能力** - 熟悉平台的主要功能模块
-- ✅ **完成首次安装** - 选择适合你的部署方式
-- ✅ **登录并体验控制台** - 使用默认账号进入平台
-- ✅ **创建第一个应用** - 从 Git 仓库部署一个示例应用
-- ✅ **查看应用运行状态** - 使用观测平台监控应用
-
-预计阅读时间：**15 分钟**
-
----
+1. 准备集群并获取控制台访问信息。
+2. 登录管理员控制台或开发者控制台。
+3. 创建一个 Git 应用。
+4. 触发并查看流水线构建、部署结果。
+5. 找到服务入口并验证应用访问。
 
 ## 工作流程
 
 ```mermaid
-flowchart TD
-    A[了解 KDO 核心能力] --> B{是否已有 Kubernetes 集群}
-    B -->|没有| C[路径 A<br/>安装 Kubernetes 后安装 KDO]
-    B -->|已有| D[路径 B<br/>配置 OIDC 后安装 KDO]
-    C --> E[使用默认账号登录控制台]
-    D --> E
-    E --> F[准备 Git 仓库与 Dockerfile]
-    F --> G[从 Git 仓库创建应用]
-    G --> H[推送代码触发构建 PipelineRun]
-    H --> I[构建成功写回并自动部署]
-    I --> J[访问 dev 环境验证应用]
+flowchart LR
+    A[准备 KDO 集群] --> B[获取访问信息]
+    B --> C[登录控制台]
+    C --> D[创建 Git 应用]
+    D --> E[触发流水线]
+    E --> F[构建镜像与部署]
+    F --> G[通过服务或路由访问]
 ```
-
----
 
 ## 核心功能概览
 
-KDO 围绕两大用户角色提供能力：
+| 视角 | 主要能力 |
+|---|---|
+| 管理员视角 | 管理集群、节点、命名空间、应用项目、用户与 RBAC、平台配置、通知和证书；查看全部资源类型及平台级资源 |
+| 开发者视角 | 以项目、环境、应用为中心完成 Git 应用接入、流水线构建与部署、工作负载查看、配置、网络存储和观察 |
 
-| 角色 | 主要界面 | 核心任务 |
-|------|---------|---------|
-| **开发者** | 开发者界面 | 创建应用、配置 CI/CD、管理部署、查看日志 |
-| **管理员** | 管理员界面 | 集群运维、资源配额、网络策略、存储管理、监控告警 |
-
-详细功能对比：
-
-| 功能域 | 开发者 | 管理员 |
-|--------|--------|--------|
-| 应用管理 | ✅ Git 应用 / Helm / 镜像 | ✅ 系统 Operator / Helm |
-| CI/CD | ✅ 自动流水线 | ✅ 基础设施流水线 |
-| 工作负载 | ✅ Pod / Deployment / StatefulSet | ✅ DaemonSet / 节点管理 |
-| 网络 | ✅ Service / Ingress | ✅ NetworkPolicy / 服务网格 |
-| 存储 | ✅ PVC 申请 | ✅ StorageClass / PV 管理 |
-| 监控 | ✅ 项目级仪表盘 | ✅ 集群级监控 |
-| 日志 | ✅ 项目级日志检索 | ✅ 审计日志 / 全集群日志 |
-| 权限 | ✅ 项目成员管理 | ✅ RBAC / 命名空间策略 |
-
----
+管理员控制台和开发者控制台可以通过控制台左上角的视角菜单切换；同一个账号在不同视角下显示的导航和资源范围不同。
 
 ## 准备开始
 
 ### 系统要求
 
-#### 选项 1：从零部署（推荐新集群）
+- 已安装并运行受支持的 Kubernetes 集群。
+- 集群已安装 KDO 平台组件，并且可以通过浏览器访问 KDO Console。
+- 生产环境建议提前规划域名、Ingress、存储、镜像仓库和身份提供商。
 
-如果还没有 Kubernetes 集群：
+已有 Kubernetes 集群的安装步骤见[安装 KDO 平台](/docs/install/)。KDO 当前默认使用 **Casdoor** 作为 OIDC 身份提供商，并配套 PostgreSQL 存储；**Keycloak** 及其他兼容 OIDC 的身份提供商仍可作为可选方案接入，详见[安装 Keycloak（可选）](/docs/install/keycloak/)。
 
-1. **操作系统**：RHEL 9 / AlmaLinux 9 / Rocky 9 / Ubuntu 22.04+
-2. **节点数量**：至少 3 个 Master + 2 个 Worker（生产建议 5+ 节点）
-3. **资源**：
-   - Master：2 CPU、4 GB RAM、40 GB 磁盘
-   - Worker：4+ CPU、8 GB RAM、100 GB 磁盘（根据业务调整）
-4. **网络**：
-   - 所有节点互通（防火墙放行 6443、30000-32767、22 等端口）
-   - 可解析的域名或稳定 IP（用于 Ingress 和平台访问）
+## 安装 KDO 平台
 
-#### 选项 2：接入现有集群
+如果尚未安装 KDO，请先阅读[在 Linux 平台安装](/docs/install/)和[安装 KDO 平台](/docs/install/kdo/)，按实际环境完成安装。安装器 `kdo-install` 会完成平台组件部署、健康检查，并把访问信息和动态生成的凭据保存到集群 Secret 与访问信息文件中。
 
-如果已有 Kubernetes 集群（v1.28+）：
+## 获取控制台访问信息
 
-1. 确认集群健康：`kubectl get nodes` 显示所有节点 `Ready`
-2. 配置 OIDC 认证（Keycloak）或使用现有认证系统（详见 [安装指南](/docs/install/)）
-3. 确保集群资源充足（预留 CPU/Memory 供平台组件运行）
+安装完成后，不要在文档、脚本或截图中记录固定账号和固定密码。按以下方式获取当前安装实例的实际访问信息：
 
----
+```bash
+# 查看安装状态
+kdo-install status -config kdo-install.yaml
 
-## 安装步骤
+# 输出控制台访问地址、初始凭据等访问信息
+kdo-install access-info -config kdo-install.yaml
+```
 
-我们提供两种安装路径：
+`access-info` 输出的控制台地址由安装配置决定，可能是 NodePort、Ingress 域名或环境已有的访问入口，不要假设固定端口。管理员初始凭据由安装器生成并保存在 `kubedo-system` 命名空间的 `kdo-credentials` Secret 中；请按输出的提示妥善保存，避免通过聊天、工单或截图传播明文密码。
 
-### 路径 A：全新部署（含 Kubernetes）
-
-在没有现有集群的环境中，使用 KDO 安装脚本自动部署 Kubernetes 和平台组件：
-
-1. [在 Linux 上安装 Kubernetes](/docs/install/kubernetes/)
-2. [在 Kubernetes 上安装 KDO](/docs/install/kdo/)
-
-👉 推荐：完整自动化，适合从零搭建
-
-### 路径 B：接入现有集群
-
-如果已有合规的 Kubernetes 集群，仅需安装 KDO 平台：
-
-1. [根据 OIDC 平台配置 Kubernetes 认证](/docs/install/#configure-kubernetes-oidc)
-2. [安装 KDO 平台](/docs/install/kdo/)
-
-👉 推荐：已有集群生产环境
-
----
+如果当前集群由其他人安装，可联系集群管理员获取控制台地址，并由管理员为你在目标项目中添加成员角色。
 
 ## 首次登录
 
-安装完成后，访问 KDO 控制台：
+1. 在浏览器打开 `access-info` 或管理员提供的 KDO Console 地址。
+2. 按当前集群的身份配置登录。新安装默认跳转到 **Casdoor** 登录；使用 Keycloak 或外部 OIDC 的集群会跳转到对应身份提供商。
+3. 管理员使用安装器生成的管理员账号完成首次登录；首次登录后按组织安全要求修改初始密码或启用 MFA。
+4. 管理员可在 Casdoor（或所接入的身份提供商）中管理用户和组，并在 KDO 控制台 **用户管理** 中查看已同步的用户、组及角色绑定。
+5. 普通开发者登录后切换到开发者视角，由项目管理员将其加入目标项目并授予适合的项目角色。
 
-```
-http://<NODE_IP>:30080
-```
+如需检查登录链路，可先确认 OIDC Issuer、Client ID、Client Secret、回调地址、CA 文件和服务器时间是否正确；具体见[故障排查](/docs/reference/troubleshooting/)。
 
-**默认账号：**
+## 创建第一个 Git 应用
 
-| 角色 | 用户名 | 密码 | 说明 |
-|------|--------|------|------|
-| 管理员 | `admin` | `Kdo@Pass#2025` | 管理员界面所有权限 |
-| 项目管理员 | `pa1` | `Kdo#2025` | 默认项目 `kdo` 的管理员 |
-| 开发者 | `dev1` | `Kdo#2025` | 默认项目 `kdo` 的开发者 |
-| 测试人员 | `qa1` | `Kdo#2025` | 默认项目 `kdo` 的测试 |
-| 运维人员 | `ops1` | `Kdo#2025` | 默认项目 `kdo` 的运维 |
+### 准备 Git 仓库
 
-**首次登录后：**
+- 准备一个包含应用源码的 Git 仓库；如果计划由平台按模板初始化文件，可以选择对应的开发语言、版本和模板。
+- 私有仓库需要准备可访问仓库的 Git 访问令牌，并保存为保密字典或在创建表单中填写。令牌至少应具备读取代码的权限；需要由流水线写回部署清单时，还应具备写仓库权限。
+- 不要把访问令牌写入源码、README 或流水线 YAML。
 
-1. 📝 **修改密码**：右上角用户菜单 → 修改密码
-2. 👥 **创建用户**：管理员可登录 Keycloak 管理更多用户
-3. 🏗️ **创建项目**：或使用预创建的 `kdo` 项目快速体验
+### 在控制台创建应用
 
----
+1. 使用开发者视角进入目标项目。首次使用可选择安装器准备或管理员创建的示例项目（如 `kdo`）；没有合适项目时请联系项目管理员。
+2. 进入 **应用管理 → Git应用**，点击 **添加Git应用**；也可以在项目页的 **应用管理** 中点击创建应用进入同一页面。
+3. 填写以下主要信息：
 
-## 第一个应用
+| 字段 | 说明 |
+|---|---|
+| **名称** | 应用名称，用于在项目和应用列表中标识该应用 |
+| **Git Repo URL** | 仓库的 HTTPS 地址，控制台会根据地址识别 Git 服务 |
+| **保密字典** | 选择保存仓库凭据等信息的 Secret |
+| **Git 访问令牌 / 访问令牌 secret** | 填写访问令牌，或选择已保存令牌的 Secret |
+| **开发语言、开发版本、开发模板** | 按项目技术栈选择。默认常为 Java 8 / `spring-boot`，实际可选项以当前控制台下拉框为准 |
+| **更多应用信息** | 按需填写应用端口等配置 |
+| **流水线来源** | 默认使用 **事件分支（源）**，即从触发事件所属分支读取流水线定义；只有需要统一使用默认分支定义时才选择默认分支 |
 
-我们以部署一个简单的 Nginx 应用为例。
+4. 点击 **添加** 创建应用。如果选择了项目模板，平台会根据模板准备示例源码、Dockerfile、Kubernetes 部署清单和流水线等文件；对已有自定义文件的仓库，创建前请先确认模板初始化不会覆盖需要保留的内容。
+5. 创建完成后，在 Git 应用详情页查看 **分支环境**。分支环境表示“Git 分支 → 项目环境”的绑定关系；平台会按项目权限和所选模板生成或准备对应的流水线配置。
 
-### 步骤 1：准备源码仓库
+## 触发流水线并查看部署
 
-KDO 支持从 Git 仓库自动生成应用。你可以在 GitHub/GitLab/Gitee 上创建一个简单的仓库：
+1. 将代码推送到已绑定分支环境的分支。
+2. 如果分支环境使用自动触发，流水线会随推送自动运行；如果使用手动模式，在 Git 应用详情的 **分支环境** 中点击运行流水线手动触发。自动触发开启时，运行按钮可能处于禁用状态，需要先切换到手动模式。
+3. 打开应用的 **流水线运行** 查看每次运行状态、任务日志和失败原因。
+4. 流水线完成后，在应用的 **发布历史** 中查看发布到目标环境的镜像版本和部署清单记录；也可以在 **工作负载** 中查看 Pod、Deployment 等资源状态。
+5. 在左侧 **观察** 菜单查看事件、监控告警、仪表板和聚合日志（日志能力取决于集群是否启用日志组件），确认应用没有异常事件。
 
-```bash
-# 示例：创建一个示例项目
-git init my-first-app
-cd my-first-app
-cat > Dockerfile << 'EOF'
-FROM nginx:alpine
-COPY index.html /usr/share/nginx/html
-EOF
-cat > index.html << 'EOF'
-<!DOCTYPE html>
-<html>
-  <head><title>Hello KDO</title></head>
-  <body>
-    <h1>🎉 恭喜！你的第一个应用已在 KDO 平台运行！</h1>
-  </body>
-</html>
-EOF
-git add . && git commit -m "Initial"
-git remote add origin <your-git-repo-url>
-git push -u origin main
-```
+## 验证应用访问
 
-### 步骤 2：在 KDO 创建应用
-
-1. 登录 KDO 控制台（开发者视角）
-2. 进入 **开发者界面 → 应用管理**
-3. 点击 **新建应用** → **从 Git 仓库**
-4. 填写：
-   - **名称**：`my-first-app`
-   - **仓库 URL**：你的 Git 仓库地址
-   - **分支**：`main`
-   - **凭证**：Git Token 或 SSH Key
-5. 平台自动创建：
-   - `.tekton/` 构建流水线（部署由构建成功后的清单写回自动触发）
-   - 多环境：`dev`、`test`、`stage`、`prod`
-6. 点击 **创建**
-
-### 步骤 3：触发第一次构建
-
-推送代码到仓库：
-
-```bash
-git commit --allow-empty -m "Trigger KDO build"
-git push
-```
-
-在 KDO 控制台：
-
-1. 进入应用详情 → **流水线运行**
-2. 看到新的**构建** PipelineRun 正在执行
-3. 点击查看日志，等待状态变为 `Succeeded`
-
-### 步骤 4：访问应用
-
-构建成功且 `gitops-writeback` 写回清单后（`changed=true`），平台会自动创建部署运行并发布到 `dev` 环境：
-
-1. 进入 **开发者界面 → 项目 → kdo → dev**
-2. 找到 `my-first-app`，查看访问 URL
-3. 点击链接，看到 "恭喜！你的第一个应用..."
-
----
+1. 在项目页的 **环境** 或左侧 **网络存储** 中找到应用部署环境对应的 Service 和路由（Ingress）。
+2. 如果应用模板已创建路由，可直接使用配置的域名访问；如果尚未配置对外访问，请在 **网络存储 → 路由** 中创建或修改路由，并确保域名解析、TLS 证书和网关入口可用。
+3. 在浏览器或集群内访问应用入口，确认应用返回预期结果；如果无法访问，请结合 Pod 状态、Service 端口、路由后端、DNS 和网络策略逐项排查。
 
 ## 后续学习
 
-完成快速入门后，建议继续学习：
-
-| 主题 | 文档 | 难度 |
-|------|------|------|
-| 应用管理进阶 | [应用管理概览](/docs/developer/applications/) | ⭐⭐ |
-| 工作负载详解 | [工作负载](/docs/developer/workloads/) | ⭐⭐ |
-| 配置管理 | [配置管理](/docs/developer/configuration/) | ⭐⭐ |
-| 网络与存储 | [网络与存储](/docs/developer/network-storage/) | ⭐⭐⭐ |
-| 观测平台 | [观测平台](/docs/observability/) | ⭐⭐ |
-| 权限控制 | [权限管理](/docs/admin/access-control/rbac/) | ⭐⭐⭐ |
-
----
+| 目标 | 推荐阅读 |
+|---|---|
+| 管理项目、环境与成员权限 | [项目管理](/docs/developer/projects/) |
+| 深入了解 Git 应用、分支环境和发布历史 | [Git 应用](/docs/developer/applications/git/) |
+| 查看当前支持的语言与开发模板 | [语言与开发模板](/docs/developer/applications/languages/) |
+| 创建独立构建或部署已有镜像 | [构建](/docs/developer/applications/image-builds/)、[部署镜像](/docs/developer/applications/manual-image/) |
+| 管理流水线、任务和运行记录 | [流水线](/docs/developer/delivery/pipelines/) |
+| 查看工作负载、配置、网络存储 | [工作负载](/docs/developer/workloads/)、[配置](/docs/developer/configuration/)、[网络存储](/docs/developer/network-storage/) |
+| 排查与运行观测 | [可观测性](/docs/observability/) |
+| 管理集群和平台 | [管理员指南](/docs/admin/) |
+| 安装、升级和维护 | [安装与升级](/docs/install/) |
 
 ## 常见问题
 
-### Q: 安装后控制台无法访问？
+### Q：无法打开控制台或不知道控制台地址？
 
-- 检查 KDO 服务是否运行：`kubectl get pods -n kubedo-system`
-- 检查端口是否正确：`kubectl get svc -n kubedo-system` 查看 `console` 的 NodePort
-- 检查防火墙是否放行 30080 端口
-- 确保 /etc/hosts 已配置域名解析（如果使用域名）
+先运行 `kdo-install access-info -config kdo-install.yaml` 获取当前安装实例的访问地址，再运行 `kdo-install status -config kdo-install.yaml` 检查组件状态。如果入口无法访问，请根据实际安装方式检查 NodePort、Ingress、DNS 解析、网关和防火墙规则，不要假设固定使用 `30080` 端口。
 
-### Q: 应用构建失败？
+### Q：登录失败或找不到用户？
 
-常见原因：
-- Git 凭证错误（认证失败）
-- Dockerfile 语法错误（构建阶段失败）
-- 镜像仓库没有推送权限（检查 Harbor/Credentials）
-- 资源配额不足（ResourceQuota 限制了 Pod/镜像数量）
+新安装默认使用 Casdoor 登录；请确认访问的 Console 与 OIDC Issuer、Client ID、Client Secret、回调地址和 CA 配置匹配，并检查服务器时间。若使用 Keycloak 或其他外部 OIDC，请确认对应身份提供商配置正确。用户通常由身份提供商同步；管理员可在 Casdoor 或对应身份提供商中检查账号和用户组。
 
-查看流水线日志定位具体错误。
+### Q：流水线没有运行或构建失败？
 
-### Q: 应用部署后无法访问？
+先确认分支环境是否已绑定目标分支、流水线定义位于哪个分支，以及自动触发是否开启。手动模式下需要在 Git 应用详情的分支环境页面触发运行。构建失败时打开 **流水线运行** 查看具体失败的 Task 和日志，重点检查 Dockerfile、依赖下载、镜像仓库凭据、Git 访问令牌权限以及目标环境配额。
 
-- 检查应用状态：Pod 是否 `Running`、`Ready`
-- 检查 Ingress/Service 是否创建成功：`kubectl get svc,ingress -n <namespace>`
-- 确认域名解析到正确节点 IP
-- 查看应用日志：是否有启动错误
+### Q：部署完成但应用无法访问？
 
-### Q: 如何创建多个环境？
+确认 Pod 是否处于 Ready、Service 端口是否与容器端口一致、路由是否指向正确的 Service，以及 Ingress、DNS、TLS 证书和网络策略是否正确。若使用私有镜像仓库，请确认镜像拉取 Secret 和仓库可达。
 
-KDO 默认项目包含 4 个环境：`dev`、`test`、`stage`、`prod`。如果需要额外的环境：
+### Q：如何添加项目成员或创建新环境？
 
-1. 管理员进入 **开发者界面 → 项目 → kdo**
-2. 点击 **添加环境**，输入环境名称（如 `uat`）
-3. 为环境配置独立的资源配额（可选）
-4. 开发者可以在应用流水线中选择该环境进行部署
-
----
+项目成员和角色由项目管理员在项目页的 **权限** 中维护；集群管理员可在 **用户管理 → 应用项目** 查看和管理应用项目。新增或修改项目环境通常由集群管理员调整应用项目或 AppEnv 配置，普通开发者不能自行扩大环境范围。详细规则见[项目管理](/docs/developer/projects/)。
 
 ## 获取帮助
 
-- 📖 **文档**：https://kdo.kube-do.cn/docs （或本仓库文档）
-- 💬 **社区**：加入企业微信群/Discord 讨论
-- 🐛 **问题反馈**：GitHub Issues 提交 Bug 或 Feature Request
-- 📧 **联系运维**：platform@kube-do.cn
-
-**祝你使用愉快！🚀**
+- 查阅本站“开发者指南”“管理员指南”“安装与升级”和“可观测性”栏目。
+- 在排查故障时提供组件版本、日志、错误事件和已脱敏的配置，不要发送密码、令牌或 Secret 明文。
+- 如需平台支持，请联系平台管理员或发送邮件至 `platform@kube-do.cn`。

@@ -86,7 +86,7 @@ kubectl get networkpolicy -n <namespace>
 
 - **Pod 选择器**：`app=backend`
 - **入口规则**：
-  - 来自：`namespaceSelector: {name: frontend}`
+  - 来自：`namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: frontend}}`
 
 #### 示例 2：允许特定 Pod 访问特定端口
 
@@ -176,7 +176,7 @@ spec:
 podSelector: {}  # 选中所有 Pod
 policyTypes:
 - Ingress
-ingress: []  # 没有规则 = 拒绝所有入站（除了同命名空间）
+ingress: []  # 没有规则 = 拒绝所有入站（包括同命名空间）
 ```
 
 ### 场景 3：出口限制
@@ -198,7 +198,7 @@ egress:
 同时可以允许访问集群 DNS：
 ```yaml
 - to:
-  - namespaceSelector: {name: kube-system}
+  - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
     podSelector: {matchLabels: {k8s-app: kube-dns}}
   ports:
   - protocol: UDP
@@ -244,7 +244,7 @@ NetworkPolicy 作用于 **Pod IP**，而非 Service IP。Service 只是 Pod 的�
 
 - 检查 Pod 标签是否匹配策略的 `podSelector` 和 `from` 条件
 - 检查端口号和协议（TCP/UDP）是否正确
-- 检查来源 Pod 是否在同一个命名空间（默认同命名空间允许）
+- 检查来源 Pod 是否在同一个命名空间；注意策略选中目标 Pod 后，同命名空间访问也只有在规则明确放行时才允许
 - 使用 `kubectl exec` 进入 Pod 内部测试连接性
 
 ### Q: 如何测试网络策略？
@@ -262,15 +262,21 @@ kubectl describe networkpolicy <name> -n <namespace>
 
 ### Q: NetworkPolicy 会影响集群内部 DNS 吗？
 
-默认情况下，如果策略限制了所有入站，**不会**影响 DNS（CoreDNS），因为 DNS 查询是到 ClusterIP Service，仍然在同命名空间。但某些严格策略可能需要显式允许 DNS：
+会。未创建策略时 DNS 正常；一旦 Egress 策略选中了目标 Pod 且没有放行 DNS，来自其他命名空间的 CoreDNS 查询会被拒绝，必须显式允许到 `kube-system` 中 CoreDNS 的 TCP/UDP 53 流量：
 
 ```yaml
 egress:
 - to:
-  - namespaceSelector: {name: kube-system}
-    podSelector: {matchLabels: {k8s-app: kube-dns}}
+  - namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+    podSelector:
+      matchLabels:
+        k8s-app: kube-dns
   ports:
   - protocol: UDP
+    port: 53
+  - protocol: TCP
     port: 53
 ```
 

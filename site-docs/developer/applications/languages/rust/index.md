@@ -1,6 +1,6 @@
 ---
 title: "Rust 项目部署"
-description: "在 KDO 中通过 Rust 1.80 和 actix 开发模板创建、构建和部署 Rust Web 应用。"
+description: "在 KDO 中通过 Rust 开发模板（actix）创建、构建和部署 Rust Web 应用。"
 sidebar_position: 8
 doc_type: explanation
 audience: [developer]
@@ -11,20 +11,16 @@ status: stable
 
 ## 概述
 
-KDO 提供 Rust **1.80** 版本和 **`actix`** 开发模板，用于从 Git 仓库创建 Rust Web 应用。选择模板后，平台会初始化项目文件、Dockerfile、部署清单和分支环境流水线，使用 Cargo 构建并生成运行镜像。
+KDO 通过 **`actix`** 开发模板从 Git 仓库创建 Rust Web 应用。选择模板后，平台会初始化项目文件、Dockerfile、部署清单和分支环境流水线，使用 Cargo 构建并生成运行镜像。
 
-## 可选版本与模板
+## 版本与模板选择
 
-| 开发语言 | 开发版本 | 开发模板 | 说明 |
-|---|---|---|---|
-| Rust | 1.80 | `actix` | 基于 Actix Web 的 Rust 服务模板 |
-
-Rust 项目在模板矩阵中列为 **Rust**，属于当前新增但此前文档缺失的语言类型；旧文档中未收录 Rust 页面。
+可用版本和开发模板统一见[语言与开发模板](/docs/developer/applications/languages/)矩阵，由集群开发模板 ConfigMap 动态提供；请以创建表单的实际下拉为准。
 
 ## 创建与配置
 
 1. 按 [创建并运行语言应用](/docs/developer/applications/languages/create-application/) 进入 **添加Git应用**。
-2. 在开发语言中选择 **Rust**，开发版本选择 **1.80**，开发模板选择 **`actix`**。
+2. 在开发语言中选择 **Rust**，开发版本和开发模板按当前控制台下拉选择（模板选择 `actix`）。
 3. 在 **更多应用信息 → 应用端口** 中填写 Actix 服务实际监听端口，例如 `8080`；应与 `main.rs` 中绑定地址和端口保持一致。
 4. 创建应用并初始化后，进入 **分支环境** 运行流水线，查看 Cargo 依赖下载、编译、镜像构建和部署日志。
 5. 部署成功后，在 **工作负载 → 无状态** 中确认 Pod 就绪，并按需通过 **网络存储 → 路由** 暴露访问。
@@ -39,10 +35,6 @@ Rust 项目在模板矩阵中列为 **Rust**，属于当前新增但此前文档
 - **日志与健康检查**：使用结构化日志输出到标准输出，并提供轻量健康检查端点供探针使用。
 
 ## 常见问题
-
-### 为什么旧文档中没有 Rust？
-
-Rust 模板是当前已上线但文档补充较晚的语言。现在可通过 **添加Git应用** 选择 Rust / 1.80 / actix，本页为对应说明。
 
 ### Cargo 构建失败或下载依赖超时？
 

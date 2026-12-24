@@ -1,6 +1,6 @@
 ---
-title: "软件目录（Operator 目录）"
-description: "管理员通过 生态系统 → 软件目录 浏览和安装平台提供的 Devfile、Helm Chart、Operator、事件源和构建器镜像；本页重点说明软件目录和 Operator 的安装与订阅流程。"
+title: "软件目录"
+description: "管理员通过 生态系统 → 软件目录 浏览和安装平台提供的 Devfile、Helm Chart、Operator、事件源和构建器镜像；本页重点说明软件目录界面、类型栏位置以及 Operator 的安装与订阅流程。"
 sidebar_position: 1
 doc_type: explanation
 audience: [admin]
@@ -11,7 +11,7 @@ status: stable
 
 ## 介绍
 
-**软件目录**是管理员控制台中浏览和安装平台应用组件的入口，菜单位置为 **生态系统 → 软件目录**（`/catalog/ns/:ns`）。旧版页面中的“OperatorHub”在当前控制台中对应软件目录里的 **Operator** 类型；目录同时提供 Helm Chart、Devfile、事件源和构建器镜像。
+**软件目录**是管理员控制台 **生态系统** 中浏览和安装平台应用组件的入口，菜单位置为 **生态系统 → 软件目录**（`/catalog/ns/:ns`）。Operator 对应软件目录中的 **Operator** 类型；目录同时提供 Helm Chart、Devfile、事件源和构建器镜像。
 
 :::note
 
@@ -21,16 +21,16 @@ Kubernetes Operator 通过 CRD 和控制器扩展 Kubernetes API，用于安装�
 
 ![软件目录](imgs/catalog.webp)
 
-*图：生态系统 → 软件目录，左侧按类别过滤，顶部可按 Devfile、Helm Chart、Operator、事件源和构建器镜像切换。*
+*图：生态系统 → 软件目录，左侧边栏按类别过滤，类型栏列出 Devfile、Helm Chart、Operator、事件源和构建器镜像。*
 
 ## 软件目录界面
 
 页面默认显示当前命名空间的目录项：
 
 - **命名空间**：顶部下拉框显示当前命名空间（如 `admin-che`）；
-- **类别过滤**：左侧列出所有条目及类别，例如 AI/Machine Learning、Application Runtime、Big Data、Cloud Provider、Database、Developer Tools、Drivers and plugins、Integration & Delivery、Languages、Logging & Tracing、Modernization & Migration、Monitoring、Networking、Observability、OpenShift Optional、Security、Storage、Streaming & Messaging 和其他；
-- **类型与数量**：顶部按类型展示目录项数量，例如 Devfiles、Helm Chart、Operator、事件源、构建器镜像；
-- **搜索与排序**：支持搜索目录项并按相关性排序；
+- **类别过滤**：左侧边栏列出所有条目及类别，例如 AI/Machine Learning、Application Runtime、Big Data、Cloud Provider、Database、Developer Tools、Drivers and plugins、Integration & Delivery、Languages、Logging & Tracing、Modernization & Migration、Monitoring、Networking、Observability、OpenShift Optional、Security、Storage、Streaming & Messaging 和其他；
+- **类型栏与数量**：在未通过 URL 预选具体类型时，**左侧边栏下方**的 **Type（类型）** 栏列出当前可用的 Devfiles、Helm Chart、Operator、事件源和构建器镜像及各自数量，点击即可切换类型；该类型栏不在页面顶部；
+- **搜索与排序**：顶部工具栏支持按关键字搜索，并可切换排序方式（相关性、A-Z、Z-A）和分组；
 - **目录卡片**：每个卡片显示名称、提供方和徽标（如社区 Operator、事件源），点击后可查看说明和安装选项。
 
 目录项数量取决于集群配置的 CatalogSource，当前示例环境的统计仅用于展示界面，不代表所有环境固定值。
@@ -88,7 +88,7 @@ flowchart TD
 
 ### Q: 软件目录加载失败或为空？
 
-检查 CatalogSource、OperatorHub 配置和 OLM 组件状态，确认集群可以访问目录镜像仓库，并检查当前命名空间。
+检查 CatalogSource、软件目录配置和 OLM 组件状态，确认集群可以访问目录镜像仓库，并检查当前命名空间。
 
 ### Q: 软件目录中找不到某 Operator？
 

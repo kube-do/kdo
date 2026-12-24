@@ -35,13 +35,13 @@ status: stable
 
 ### 管理员入口
 
-管理员可以在左侧菜单进入 **主页 → 事件**，查看集群范围的事件流。
+管理员可以在左侧菜单进入 **主页 → 事件**，查看集群范围的事件流；也可以在资源详情页查看单个对象的事件标签。
 
 ![管理员事件入口](imgs/events.webp)
 
 ### 开发者入口
 
-开发者可以在左侧 **观察 → 事件** 中查看当前项目环境的事件。
+开发者可以在左侧 **观察 → 事件** 中查看当前项目环境的事件；告警状态可在 **观察 → 监控告警** 中查看。
 
 ![开发者事件入口](imgs/dev-events.webp)
 
@@ -123,7 +123,7 @@ flowchart TD
 
 ## 限制与注意事项
 
-- 事件由集群事件保留策略控制，保留时间通常较短，不适合作为长期审计记录。
+- 事件保留时间由集群 `kube-apiserver` 的 `--event-ttl` 控制；KDO 当前默认 `event-ttl=24h`（24 小时），事件过期后会被清理。实际值以 kube-apiserver 启动参数为准，不要将事件作为长期审计记录。
 - 事件可能被聚合，`计数` 很高但只显示一条记录；排查时要结合首次/最后出现时间。
 - `Normal` 事件也可能包含重要信息，例如 Job 完成、镜像拉取成功、调度成功。
 - 事件消息由不同组件生成，格式不完全统一；关键字搜索比精确匹配更实用。
@@ -134,13 +134,13 @@ flowchart TD
 - 将 Warning 事件纳入日常巡检，而不是等故障发生后再查。
 - 对 `CrashLoopBackOff`、`OOMKilling`、`FailedScheduling` 建立固定排查路径。
 - 事件、指标、日志使用同一个时间窗口对照，避免误判。
-- 关键告警应配置到告警平台，不要依赖人工查看事件列表。
-- 长期审计使用日志系统或审计日志，不依赖 Kubernetes Event。
+- 关键告警应配置到告警平台（PrometheusRule + Alertmanager 或 Grafana 告警），不要依赖人工查看事件列表。
+- 长期审计使用日志系统或审计日志，不依赖 Kubernetes Event（默认仅保留 24 小时）。
 
 ## 相关文档
 
 - [监控与告警](/docs/observability/monitoring/)
-- [日志](/docs/observability/logging/)
 - [告警配置](/docs/observability/alerting/)
+- [日志](/docs/observability/logging/)
 - [容器组（Pod）](/docs/developer/workloads/pods/)
 - [容器组排障](/docs/developer/workloads/pods/#故障排查)

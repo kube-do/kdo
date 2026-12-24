@@ -1,6 +1,6 @@
 ---
 title: "用户偏好设置(User Preferences)"
-description: "User Preferences 是 Che Dashboard 中的个人设置页面，用于配置默认编辑器、编辑器主题、SSH 密钥、Git 身份以及 Git 访问令牌等开发环境偏好。设置保存后，对之后创建和启动的所有 Workspace 生效。"
+description: "User Preferences 是云开发环境 Dashboard 中的个人设置页面，用于配置容器注册表、Git 服务、个人访问令牌、Git 身份、SSH 密钥和 AI 提供商密钥等开发环境偏好。设置保存后，对之后创建和启动的所有 Workspace 生效。"
 sidebar_position: 5
 doc_type: explanation
 audience: [developer]
@@ -9,17 +9,17 @@ last_reviewed: 2026-12-22
 status: stable
 ---
 
-User Preferences 是 Che Dashboard 中的个人设置页面，用于配置默认编辑器、编辑器主题、SSH 密钥、Git 身份以及 Git 访问令牌等开发环境偏好。设置保存后，对之后创建和启动的所有 Workspace 生效。
+User Preferences 是云开发环境 Dashboard 中的个人设置页面，用于配置容器注册表、Git 服务、个人访问令牌、Git 身份、SSH 密钥和 AI 提供商密钥等开发环境偏好。设置保存后，对之后创建和启动的所有 Workspace 生效。
 
 ## 访问入口
 
-本页介绍的是 **Eclipse Che Dashboard** 的 **User Preferences（用户偏好设置）** 页面。KDO 主控制台用户菜单中的 **用户首选项** 是控制台自身的界面偏好，两者不是同一入口。
+本页介绍的是 **云开发环境 Dashboard** 的 **User Preferences（用户偏好设置）** 页面。KDO 主控制台用户菜单中的 **用户首选项** 是控制台自身的界面偏好，两者不是同一入口。
 
-1. 打开 Che Dashboard
+1. 打开 云开发环境 Dashboard
 2. 点击页面右上角 **用户菜单**（用户名/头像）
 3. 选择 **User Preferences**
 
-![user-preferences.png](imgs/user-preferences.webp)
+![user-preferences.webp](imgs/user-preferences.webp)
 ## 配置生效流程
 
 ```mermaid
@@ -52,6 +52,7 @@ User Preferences 页面包含以下 Tab：
 | **Container Registries（容器注册表）** | 配置私有容器镜像仓库的访问凭据（主机、用户名、密码） |
 | **Git Services（Git 服务）** | 查看 Git 服务商的 OAuth 授权状态，可撤销授权 |
 | **Personal Access Tokens（个人访问令牌）** | 配置 Git 服务访问令牌，详见 [个人访问令牌(Personal Access Tokens)](../../tokens/) |
+| **Device Auth Tokens（设备认证令牌）** | 使用 GitHub 设备授权连接 GitHub 账户，可查看令牌有效性并删除设备认证令牌 |
 | **Git Config（Git 配置）** | 配置 Git 身份（`user.name` / `user.email`） |
 | **SSH Keys（SSH 密钥）** | 管理 SSH 密钥，用于通过 SSH 方式访问 Git 仓库 |
 | **AI Provider Keys（AI 提供商密钥）** | 配置 AI 服务商的 API 密钥（平台启用 AI 能力时显示） |
@@ -68,7 +69,7 @@ User Preferences 页面包含以下 Tab：
 
 支持添加多个仓库，可随时编辑或删除。
 
-![add-registry.png](imgs/add-registry.webp)
+![add-registry.webp](imgs/add-registry.webp)
 
 ### Git Services
 
@@ -99,7 +100,7 @@ User Preferences 页面包含以下 Tab：
 
 :::
 
-![add-ssh-key.png](imgs/add-ssh-key.webp)
+![add-ssh-key.webp](imgs/add-ssh-key.webp)
 
 ### Git Config
 
@@ -118,7 +119,7 @@ User Preferences 页面包含以下 Tab：
 
 :::
 
-![git-config.png](imgs/git-config.webp)
+![git-config.webp](imgs/git-config.webp)
 
 ### AI Provider Keys
 
@@ -131,6 +132,6 @@ User Preferences 页面包含以下 Tab：
 
 ## FAQ
 
-#### Q: 修改默认编辑器后，已打开的 Workspace 没有变化？
+#### Q: 修改偏好设置后，已运行的 Workspace 没有生效？
 
-**解决方法：** 默认编辑器仅对新建的 Workspace 生效。已存在的 Workspace 请删除后基于同一仓库重新创建，或在 Workspace 内手动切换编辑器。
+**解决方法：** 偏好设置主要对新建或重启的 Workspace 生效；请停止并重新启动 Workspace，使新的 Git 凭据、SSH 密钥或 AI 提供商密钥注入运行环境。

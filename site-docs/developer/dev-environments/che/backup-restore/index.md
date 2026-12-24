@@ -1,6 +1,6 @@
 ---
 title: "Che 工作区备份与恢复"
-description: "Eclipse Che 的备份机制由 DevWorkspace Operator 根据集群配置自动创建，工作区停止时自动生成 备份镜像 。备份与恢复功能支持在同一集群恢复，也支持跨集群迁移。"
+description: "云开发环境的备份由 DevWorkspace Operator 根据集群配置自动创建，工作区停止时生成备份镜像；支持在同一集群恢复和跨集群迁移。"
 sidebar_position: 4
 doc_type: explanation
 audience: [developer]
@@ -9,7 +9,7 @@ last_reviewed: 2026-12-22
 status: stable
 ---
 
-Eclipse Che 的备份机制由 DevWorkspace Operator 根据集群配置自动创建，工作区停止时自动生成**备份镜像**。备份与恢复功能支持在同一集群恢复，也支持跨集群迁移。
+KDO 云开发环境（基于 Eclipse Che）的备份由 DevWorkspace Operator 根据集群配置自动创建，工作区停止时生成**备份镜像**。备份与恢复功能支持在同一集群恢复，也支持跨集群迁移。
 
 ## 备份机制
 
@@ -81,7 +81,7 @@ flowchart TD
 |------|------|
 | **选择备份** | 下拉选择要恢复的备份，显示工作区名称与 Active/Deleted 状态 |
 | **备份镜像 URL** | 外部注册表模式下的备份镜像地址，自动校验格式（`registry-host/namespace/workspace-name:tag`） |
-| **工作区名称** | 必填，≤ 63 字符，仅允许小写字母、数字、连字符；与现有工作区重名报错，与已有备份重名时显示黄色警告（新工作区将与该备份关联） |
+| **工作区名称** | 必填；恢复表单仅允许小写字母、数字和连字符（`-`），最长 63 字符且须以字母或数字开头和结尾；与现有工作区重名报错，与已有备份重名时显示黄色警告（新工作区将与该备份关联） |
 
 ### 附加选项
 
@@ -106,16 +106,32 @@ flowchart TD
 
 ## 跨集群迁移
 
-利用 **外部注册表** 模式可实现跨集群迁移：
+跨集群迁移前需要满足以下前提：
 
-1. 在源集群导出备份镜像（推送到目标集群可访问的外部镜像仓库）
-2. 在目标集群的 **从备份恢复** 页面选择 **外部注册表**
-3. 输入备份镜像 URL（`registry-host/namespace/workspace-name:tag`），工作区名称可自动从镜像末尾检测
-4. 点击恢复，即可在目标集群得到一份完整的工作区副本
+- **源集群已启用备份**：集群管理员在 `DevWorkspaceOperatorConfig/devworkspace-operator-config`（通常在 `devworkspace-controller` 命名空间）中启用 `workspace.backupCronJob.enable`，并配置 `registry.path`、计划任务 `schedule` 和带 `controller.devfile.io/watch-secret=true` 标签的镜像仓库认证 Secret（`registry.authSecret`）。可用以下命令确认：
+
+  ```bash
+  kubectl -n devworkspace-controller get devworkspaceoperatorconfig devworkspace-operator-config -o yaml
+  ```
+
+- **已生成备份镜像**：工作区至少成功停止过一次，备份镜像位于 `{registry.path}/{namespace}/{workspace}:latest`（当前版本仅支持 `:latest` 标签）。可在源集群工作区详情的 **备份** Tab 查看并复制镜像地址。
+- **目标集群可访问镜像**：目标集群已配置备份功能，并且能够拉取该备份镜像；如果目标集群不能访问源集群的注册表，需要先把镜像复制到目标集群可访问的共享注册表（例如使用 `skopeo`，执行前需在本机安装并登录源/目标仓库）：
+
+  ```bash
+  skopeo copy docker://registry-source.example.com/backups/user-che/my-workspace:latest \
+    docker://registry-target.example.com/backups/user-che/my-workspace:latest
+  ```
+
+迁移步骤：
+
+1. 在源集群停止需要迁移的工作区，等待备份状态变为成功，复制备份镜像 URL。
+2. 如果目标集群无法直接拉取源注册表中的镜像，使用上面的 `skopeo copy` 命令将镜像复制到目标集群可访问的注册表。
+3. 在目标集群的 **从备份恢复** 页面展开 **外部注册表** 模式，输入备份镜像 URL（格式 `registry-host/namespace/workspace-name:tag`）；页面会从镜像地址末尾自动检测工作区名称，也可以手动修改。
+4. 按需设置资源限制和编辑器，点击 **恢复工作区** 并确认，即可在目标集群创建一个关联该备份的新工作区。
 
 :::note
 
-跨集群恢复要求目标集群已启用备份功能，且能访问源集群导出的备份镜像仓库。
+跨集群恢复要求目标集群已启用备份功能，且能访问备份镜像所在仓库；目标集群下载备份镜像需要具备对应仓库的拉取凭据。
 
 :::
 

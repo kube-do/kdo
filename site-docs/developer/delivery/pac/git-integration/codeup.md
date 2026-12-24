@@ -76,9 +76,10 @@ metadata:
   name: codeup-repo
   namespace: <target-namespace>
 spec:
-  url: "https://codeup.aliyun.com/<组织>/<仓库>.git"
+  url: "https://codeup.aliyun.com/<组织>/<仓库>"
   git_provider:
     type: codeup
+    url: "https://codeup.aliyun.com"
     secret:
       name: codeup-webhook-config
       key: provider.token
@@ -147,7 +148,7 @@ kubectl -n <target-namespace> get pipelinerun
 
 ### Webhook 没有触发流水线
 
-- 确认 Repository 的 `spec.url` 与 Codeup 仓库地址一致。
+- 确认 Repository 的 `spec.url` 与 Codeup 仓库地址一致。建议使用不带 `.git` 后缀的网页仓库地址（如 `https://codeup.aliyun.com/<组织>/<仓库>`）；如果复制了带 `.git` 的克隆地址，Pipelines as Code 会去掉末尾 `.git` 再匹配，但统一按无后缀地址填写更清晰。
 - 在 Codeup Webhook 记录中确认请求返回 2xx。
 - 检查事件类型是否包含推送、合并请求或评论。
 - 查看 Pipelines as Code 控制器日志。

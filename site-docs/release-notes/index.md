@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: reference
 audience: [developer, admin]
 owner: docs-team
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -14,7 +14,7 @@ status: stable
 ## 版本口径
 
 - 平台版本以产品发布版本号为准，例如 `v2026.11`。
-- 文档站不单独定义平台版本；页面通过 `applies_to` 标注适用版本。
+- 文档站不单独定义平台版本；页面默认描述当前发布版本，版本差异写在正文并引用发布说明或版本兼容性页面。
 - 一个版本发布后，发布说明、升级步骤和兼容性说明必须同时更新。
 - 没有正式版本标签时，不创建追溯性的版本记录。
 
@@ -22,7 +22,7 @@ status: stable
 
 安装器发布清单当前为 **2026.11**，支持从 **2026.10** 升级。仓库尚未建立对应的 git 版本标签，也没有正式发布说明，因此本页暂不编造变更条目；正式发布后按下面的模板补充。
 
-当前冻结的第三方组件基线可从发布清单确认，包括 Keycloak、Harbor、Tekton、Prometheus、Logging、MinIO、cert-manager 等；具体版本以安装器 `release.yaml` 为准。
+当前冻结的第三方组件基线可从发布清单确认，包括 Casdoor、PostgreSQL（当前默认身份与数据组件）、Harbor、Tekton、Prometheus、Logging、MinIO、cert-manager 等；Keycloak 为可选身份提供商；具体版本以安装器 `release.yaml` 为准。
 
 ## 版本记录模板
 
@@ -58,7 +58,7 @@ status: stable
 
 1. 阅读对应版本的发布说明和[版本兼容性](/docs/reference/compatibility/)。
 2. 按[升级与回滚](/docs/admin/maintenance/upgrade/)完成备份和回滚演练。
-3. 确认 Kubernetes、Keycloak、Tekton、Harbor 等依赖仍在支持范围内。
+3. 确认 Kubernetes、Casdoor、PostgreSQL、Tekton、Harbor 等依赖仍在支持范围内；如启用可选 Keycloak，一并核对 Keycloak。
 4. 在维护窗口内执行升级，并保留升级前的访问信息和配置。
 
 ## 相关文档

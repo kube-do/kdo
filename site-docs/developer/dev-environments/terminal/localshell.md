@@ -1,6 +1,6 @@
 ---
-title: "LocalShell 模式与本地运维"
-description: "使用 LocalShell 在本地机器登录 KDO 集群，配置 kubeconfig、多集群切换、代理和 IDE 集成。"
+title: "本地终端 模式与本地运维"
+description: "使用 本地终端 在本地机器登录 KDO 集群，配置 kubeconfig、多集群切换、代理和 IDE 集成。"
 sidebar_position: 12
 doc_type: how-to
 audience: [developer]
@@ -11,7 +11,7 @@ status: stable
 
 上级：[命令行模式](/docs/developer/dev-environments/terminal/)
 
-LocalShell主要用于促进本地环境与KDO平台之间的交互操作。例如，它允许用户通过kubectl在本地对平台进行操作，以及实现本地IDE与KDO平台之间的无缝连接。
+本地终端主要用于促进本地环境与KDO平台之间的交互操作。例如，它允许用户通过kubectl在本地对平台进行操作，以及实现本地IDE与KDO平台之间的无缝连接。
 这样的设置旨在提高开发效率和灵活性，使得开发者可以在熟悉的本地工具环境中高效工作，同时充分利用KDO平台的强大功能。
 
 ## 打开localshell
@@ -20,7 +20,10 @@ LocalShell主要用于促进本地环境与KDO平台之间的交互操作。例�
 
 ## 准备本地命令行工具
 
-在本地安装 `kubectl`（或兼容的 `oc` 命令行工具）并确保它在 `PATH` 中可执行。然后在 KDO 控制台用户菜单点击 **复制登录命令**，在本机终端运行该命令完成登录；登录后即可使用 `kubectl` 访问当前集群。
+登录 KDO 集群有两种本地准备方式：
+
+- 使用控制台 **复制登录命令**：安装 `oc`（OpenShift CLI）并确保它在 `PATH` 中可执行，然后在用户菜单点击 **复制登录命令**，在本机终端运行 `oc login --token=... --server=...`。`kubectl` 不能执行 `oc login`。
+- 只使用 `kubectl`：在用户菜单点击 **下载 kubeconfig**，把下载的 kubeconfig 保存到本地（例如 `~/.kube/config`），然后通过 `kubectl --kubeconfig <文件>` 或环境变量 `KUBECONFIG` 使用；也可以把 kubeconfig 交给 IDE。
 
 如果系统提示缺少执行权限，可在 Linux/macOS 上执行 `chmod +x <工具路径>`；Windows 可从文件属性中解除锁定后加入系统路径。
 
@@ -28,7 +31,7 @@ LocalShell主要用于促进本地环境与KDO平台之间的交互操作。例�
 
 :::note
 
-`oc` 是 Kubernetes 官方 CLI 工具 `kubectl` 的超集，在完全兼容 `kubectl` 的基础上，额外提供了 OpenShift/KDO 平台特有的功能。
+`oc` 是 OpenShift CLI，不是 Kubernetes 官方 CLI；它在兼容 `kubectl` 的基础上额外提供了登录、项目切换、应用向导和路由管理等功能。Kubernetes 官方 CLI 是 `kubectl`。
 
 :::
 
@@ -43,7 +46,7 @@ LocalShell主要用于促进本地环境与KDO平台之间的交互操作。例�
 
 :::info
 
-登录 KDO 平台后，`oc` 和 `kubectl` 可以互换使用。例如 `oc get pods` 和 `kubectl get pod` 效果完全相同。推荐使用 `oc` 以获得更完整的平台管理体验。
+使用 `oc login` 或下载的 kubeconfig 后，`oc` 和 `kubectl` 对兼容的 Kubernetes 资源命令可以互换使用。例如本机安装两者时，`oc get pods` 和 `kubectl get pod` 效果相同；只需登录功能时使用 `oc`，只需基础 Kubernetes 操作时使用 `kubectl`。
 
 :::
 
@@ -61,7 +64,7 @@ oc login --token=sha256~xxxxx --server=https://api.cluster.example.com:6443
 ```
 
 
-执行后浏览器会自动打开，完成 OAuth 授权后终端将自动登录成功。
+复制的登录命令已包含当前 Token，执行后会直接用 Token 写入本地 kubeconfig，无需浏览器授权。如果不希望使用 Token 命令，也可以在用户菜单选择 **下载 kubeconfig**。
 
 ## 多集群管理
 
@@ -113,7 +116,7 @@ oc config view --merge --flatten > merged-config.yaml
 | 入口 | 位置 | 说明 |
 |------|------|------|
 | 用户 kubeconfig | 顶栏右侧 **用户菜单 → 下载 kubeconfig** | 导出当前登录用户的 kubeconfig，内嵌当前会话 Token |
-| 服务账号 kubeconfig | **服务账号(ServiceAccount) → 操作 → 下载 kubeconfig** | 为指定服务账号签发绑定 Token 并生成 kubeconfig（需相应权限） |
+| 服务账号 kubeconfig | **服务账号(ServiceAccount) → 操作 → 下载 kubeconfig** | 为指定服务账号签发绑定 Token 并生成 kubeconfig；ServiceAccount 属于管理员视图资源，需要管理员或具备创建 `serviceaccounts/token` 权限 |
 
 :::info
 
@@ -158,15 +161,13 @@ export NO_PROXY=.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 2. 在 `Settings → Kubernetes` 中配置 kubeconfig 路径
 3. 可在 IDE 内直接管理集群资源
 
-## 操作localshell
-点击下面`复制登录命令`，到终端运行后，就可以通过`oc`命令行工具访问KDO平台(如果本机有`kubectl`，通过`oc`登录后用`kubectl`也是一样)。
+## 操作 本地终端
+
+在 KDO 控制台顶栏右侧打开 **用户菜单**，选择 **复制登录命令**，在本机终端运行后，即可通过 `oc` 命令行工具访问 KDO 平台。如果本机只安装了 `kubectl`，请改用用户菜单的 **下载 kubeconfig**，在本地通过 `KUBECONFIG` 或 `--kubeconfig` 使用。
 
 :::note
 
-`oc` 是一个与 `kubectl` 兼容的命令行工具，它特别之处在于提供了 `kubectl` 所不具备的登录功能，使用户能够通过 `oc` 登录到集群。
-一旦完成登录，您不仅可以使用 `oc` 命令执行各种操作，还可以无缝地使用 `kubectl` 的命令集。
-例如，`oc get pod` 和 `kubectl get pod` 实现了相同的功能，即获取集群中Pod的列表信息。
-实际上，除了提供登录功能外，`oc` 支持所有 `kubectl` 命令，使得用户在进行集群管理和应用部署时拥有更大的灵活性和便利性。
+`oc` 是 OpenShift CLI，兼容 `kubectl` 并提供 `kubectl` 不具备的 `oc login` 登录功能；`kubectl` 本身不能执行 `oc login`。使用 `oc login` 或下载的 kubeconfig 后，也可以直接使用本机的 `kubectl` 执行资源操作。
 
 :::
 
@@ -175,7 +176,7 @@ export NO_PROXY=.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 
 :::note
 
-以下为 CloudShell 和 LocalShell 中常用的 Kubernetes 操作命令速查表。
+以下为 命令行终端 和 本地终端 中常用的 Kubernetes 操作命令速查表。
 
 :::
 
@@ -262,30 +263,30 @@ helm status <release-name> -n <namespace>
 
 ## FAQ / 故障排查 {#faq}
 
-### CloudShell 相关
+### 命令行终端 相关
 
-#### Q: CloudShell 打开后显示 "Connection refused" 或无法连接
+#### Q: 命令行终端 打开后显示 "Connection refused" 或无法连接
 
-**原因：** CloudShell Pod 可能尚未完全就绪，或命名空间配额不足。
+**原因：** 命令行终端 终端工作负载可能尚未完全就绪，或所在命名空间配额不足。
 
 **解决方法：**
 1. 等待 10-30 秒后重试
-2. 检查命名空间配额是否已满：`kubectl get resourcequota -n kubernetes-terminal`
-3. 如持续无法连接，刷新页面重新打开 CloudShell
+2. 检查命名空间配额是否已满：集群管理员检查 `kubectl get resourcequota -n kubernetes-terminal`；普通项目成员检查对应项目/环境命名空间（例如 `kubectl get resourcequota -n <project>-<env>`）
+3. 如持续无法连接，刷新页面后从顶栏 **命令行工具** 重新打开终端
 
-#### Q: CloudShell 中执行命令提示 "Permission denied"
+#### Q: 命令行终端 中执行命令提示 "Permission denied"
 
-**原因：** CloudShell Pod 以非 root 用户运行，部分系统目录无写入权限。
+**原因：** 命令行终端 工作负载以非 root 用户运行，系统目录无写入权限，且默认不提供 `sudo`。
 
 **解决方法：**
 - 将文件写入 `/home/user` 目录（具有持久化存储和写入权限）
-- 使用 `sudo` 执行需要 root 权限的命令（如可用）
+- 不要尝试使用 root 权限修改系统目录；需要系统级工具或权限时联系平台管理员
 
-#### Q: CloudShell 中工具版本较旧
+#### Q: 命令行终端 中工具版本较旧
 
-**解决方法：** CloudShell 工具版本随平台更新，如发现版本较旧，联系平台管理员确认是否需要更新平台版本。
+**解决方法：** 命令行终端 工具版本随平台更新，如发现版本较旧，联系平台管理员确认是否需要更新平台版本。
 
-### LocalShell 相关
+### 本地终端 相关
 
 #### Q: 执行 `oc login` 后报 "certificate signed by unknown authority"
 
@@ -351,11 +352,11 @@ oc whoami
 
 ### 网络相关
 
-#### Q: CloudShell 中无法访问集群外部地址
+#### Q: 命令行终端 中无法访问集群外部地址
 
 **原因：** 集群网络策略限制了出站流量。
 
-**解决方法：** 联系平台管理员检查出口网络策略（EgressNetworkPolicy）配置，确认是否允许 CloudShell 命名空间的出站访问。
+**解决方法：** 联系平台管理员检查 命令行终端/项目命名空间的 Kubernetes `NetworkPolicy` 以及集群出口防火墙或代理配置，确认是否允许该命名空间的出站访问。
 
 #### Q: 本地 `oc` 连接集群超时
 

@@ -20,7 +20,7 @@ GitHub Flow 是 GitHub 提出的轻量化分支模型，主要适用于需要持
 - 所有功能和修复都通过创建分支进行开发，并通过 `Pull Request` 进行代码审查和合并。
 - 功能完成并通过测试后，直接合并回 `main` 分支并自动部署。
 <div align=center>
-<img src="imgs/github-flow.webp"  alt=""/>
+<img src="imgs/github-flow.webp" alt="GitHub Flow 分支模型示意图" />
 </div>
 
 **示例代码：**
@@ -33,7 +33,7 @@ git checkout main
 git pull origin main
 
 # 创建一个新功能分支
-git checkout -b new-feature
+git checkout -b feature/new-feature
 
 # 开发新功能
 # git add 和 git commit 提交代码
@@ -43,7 +43,7 @@ git checkout -b new-feature
 # 合并 Pull Request 后，删除本地分支
 git checkout main
 git pull origin main
-git branch -d new-feature
+git branch -d feature/new-feature
 ```
 
 **优点：**
@@ -87,7 +87,8 @@ git merge feature/small-task
 
 
 ```shell
-# 创建 Pull Request 并请求代码审查
+# 推送功能分支并创建 Pull Request 请求代码审查
+git checkout -b feature/new-feature
 git push origin feature/new-feature
 # 在 GitHub 上提交 PR，等待审查和反馈
 ```
@@ -95,15 +96,64 @@ git push origin feature/new-feature
 通过 Pull Request，团队可以保持代码库的高质量，同时确保每个成员都了解最新的代码变更。
 
 ### 4. 自动化部署
-由于 GitHub Flow 通常用于持续集成和持续交付，自动化部署是一个关键环节。团队可以通过 CI/CD 管道在每次合并到 `main` 分支时自动部署新版本。
+由于 GitHub Flow 通常用于持续集成和持续交付，自动化部署是一个关键环节。在 KDO 中，可以在仓库中放置 `.tekton/deploy-main.yaml`，使用 Pipelines as Code 注解在合并到 `main` 分支时自动运行部署流水线：
 
 ```yaml
-# GitLab CI 配置
-deploy:
-  script:
-    - make deploy
-  only:
-    - main
+# .tekton/deploy-main.yaml
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: deploy-main
+  annotations:
+    pipelinesascode.tekton.dev/on-event: "[push]"
+    pipelinesascode.tekton.dev/on-target-branch: "[main]"
+spec:
+  workspaces:
+    - name: source
+      emptyDir: {}
+  pipelineSpec:
+    workspaces:
+      - name: source
+    tasks:
+      - name: fetch-repository
+        taskRef:
+          resolver: cluster
+          params:
+            - name: kind
+              value: task
+            - name: namespace
+              value: kubedo
+            - name: name
+              value: git-clone
+        params:
+          - name: url
+            value: "{{ repo_url }}"
+          - name: revision
+            value: "{{ revision }}"
+          - name: deleteExisting
+            value: "true"
+        workspaces:
+          - name: output
+            workspace: source
+      - name: deploy
+        runAfter:
+          - fetch-repository
+        workspaces:
+          - name: source
+            workspace: source
+        taskSpec:
+          workspaces:
+            - name: source
+          steps:
+            - name: deploy
+              image: registry.example.com/team/kubectl:latest
+              workingDir: $(workspaces.source.path)
+              script: |
+                #!/usr/bin/env sh
+                set -eu
+                kubectl apply -f kubernetes/deploy-prod.yaml
 ```
 
-这样可以确保每次合并到 `main` 分支时，代码立即部署到生产环境，减少人工发布带来的风险。
+示例先通过 `git-clone` 拉取仓库，再在源码目录执行部署清单；`kubectl` 镜像需包含 `kubectl` 并具备目标集群的部署权限，实际使用时替换集群凭据或使用平台标准部署流水线。
+
+合并到 `main` 时，Pipelines as Code 会读取 `.tekton/deploy-main.yaml` 并创建 PipelineRun，从而减少人工发布带来的风险。

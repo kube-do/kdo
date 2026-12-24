@@ -15,26 +15,26 @@ status: stable
 
 ## 使用命令行配置
 
-先决条件：以集群管理员身份登录 KDO 集群，已安装 `tkn` CLI 和 `tkn pac` 插件。
+先决条件：以集群管理员身份登录 KDO 集群，已安装 `tkn` CLI 和 `tkn pac` 插件，并且该命令运行环境有权访问 `pipelines-as-code` 命名空间。
 
 ```bash
 tkn pac bootstrap github-app
 ```
 
-GitHub Enterprise 可指定 API 地址：
+GitHub Enterprise 可指定实例主机名（`--github-hostname`；旧参数 `--github-api-url` 已弃用）：
 
 ```bash
-tkn pac bootstrap github-app --github-api-url https://github.com/enterprises/example-enterprise
+tkn pac bootstrap github-app --github-hostname ghe.example.com
 ```
 
-验证 GitHub 账号或组织的 GitHub Apps 设置中已出现新 App。
+创建完成后，请在 GitHub 的 GitHub Apps 设置中打开该 App，把 App **Install** 到需要触发流水线的仓库或组织，并核对 `pipelines-as-code` 命名空间中的 Secret。
 
-## 在管理员控制台配置
+## 在控制台配置
 
-1. 使用具备集群管理员权限的账号进入管理员视图。
-2. 在 Pipelines 相关页面点击 **设置 GitHub 应用程序**。
+1. 使用具备集群管理员权限的账号登录 KDO 控制台，并切换到开发者视角；管理员视图本身不显示 Pipelines 菜单。
+2. 进入 **应用管理 → 流水线**，点击页面右上角的 **设置 GitHub 应用程序**。
 3. 按页面提示填写 App 名称并完成 GitHub 授权。
-4. 完成后核对 `pipelines-as-code` 命名空间中的 GitHub App Secret。
+4. 完成后核对 `pipelines-as-code` 命名空间中的 GitHub App Secret，并在 GitHub 上安装该 App 到目标仓库。
 
 ## 手动创建 GitHub App
 
@@ -64,9 +64,22 @@ kubectl -n pipelines-as-code get ingress
    - Metadata：Read-only
    - Pull requests：Read & Write
 
-4. 订阅事件：Check run、Check suite、Commit comment、Issue comment、Pull request。
+   Organization 权限：Members：Read-only（使用组织仓库时）。
 
-5. 创建 App 后生成私钥，并创建 Secret 保存 App ID、私钥和 Webhook Secret；按 Pipelines as Code 的配置约定放到 `pipelines-as-code` 命名空间，或通过 `tkn pac create repo` 创建仓库配置。
+4. 订阅事件：Check run、Check suite、Commit comment、Issue comment、Pull request、Push。
+
+5. 创建 App 后记录页面顶部的 **App ID**，在 **Private keys** 区域点击 **Generate Private key** 下载私钥文件。
+
+6. 创建包含 App ID、私钥和 Webhook Secret 的 Secret（将示例值替换为实际内容）：
+
+```bash
+kubectl -n pipelines-as-code create secret generic pipelines-as-code-secret \
+  --from-literal github-private-key="$(cat /path/to/private-key.pem)" \
+  --from-literal github-application-id="<APP_ID>" \
+  --from-literal webhook.secret="<WEBHOOK_SECRET>"
+```
+
+7. 在 GitHub 上点击 **Install App**，把该 GitHub App 安装到需要触发 PipelineRun 的仓库或组织；也可以随后使用 `tkn pac create repo` 创建仓库配置。
 
 ## 验证
 

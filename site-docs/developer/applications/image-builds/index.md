@@ -1,6 +1,6 @@
 ---
 title: "构建"
-description: "在 KDO 的构建页面创建和管理 Shipwright Build，从 Git 源码构建容器镜像，并查看构建运行与日志。"
+description: "在 KDO 的构建页面创建和管理 Shipwright Build，从 Git 源码构建容器镜像，并在构建运行中查看日志。"
 sidebar_position: 3
 doc_type: explanation
 audience: [developer]
@@ -17,7 +17,7 @@ status: stable
 
 ![创建 Shipwright 构建](imgs/create-build.webp)
 
-*图：创建 Shipwright 构建表单，可配置 Git 仓库、构建策略、输出镜像和推送 Secret。*
+*图：创建 Shipwright 构建表单，可配置名称、Git 仓库、构建策略、参数、卷、输出镜像、推送 Secret 和环境变量。*
 
 ## 适用场景
 
@@ -55,15 +55,16 @@ status: stable
 | 字段 | 说明 |
 |---|---|
 | **名称** | 构建资源名称，在同一命名空间内唯一。 |
-| **Git Repo URL** | 源码仓库地址，例如 `https://github.com/example/app.git`。 |
+| **源 / Git Repo URL** | 源码仓库地址，例如 `https://github.com/example/app.git`；展开 **显示高级 Git 选项** 可按需指定分支、提交、Context dir、Git 凭据/源 Secret 等。 |
 | **构建策略** | 选择集群中可用的 `BuildStrategy` 或 `ClusterBuildStrategy`，决定使用哪种方式执行构建。 |
+| **参数** | 所选构建策略声明的参数（Parameters），分必填与可选参数；切换构建策略后参数列表会按策略定义刷新。 |
+| **卷** | 所选构建策略声明为可覆盖（overridable）的卷；可为每个卷选择卷类型（EmptyDir、Config Map、Secret、PersistentVolumeClaim）及对应资源。 |
 | **输出镜像** | 构建完成后推送的完整镜像地址和标签，例如 `registry.example.com/team/app:1.0.0`。 |
-| **推送 secret** | 推送镜像到私有仓库时使用的 Secret；公开仓库或已授权的集群环境可能不需要。 |
+| **推送 secret** | 推送镜像到私有仓库时使用的 Secret，可下拉选择已有 Secret 或 **创建新 Secret**；公开仓库或已授权的集群环境可能不需要。 |
 | **环境变量** | 构建过程需要的非敏感参数，例如 `JAVA_OPTS` 或构建参数。敏感信息应放入 Secret。 |
-| **高级 Git 选项** | 按需指定分支、提交、Git 凭据或其他高级仓库选项。 |
 
-4. 保存创建。平台会创建 Shipwright `Build` 资源，之后可以按需启动构建并生成 `BuildRun`。
-5. 在构建详情或构建运行列表中查看状态和日志；成功后在输出镜像地址对应的 Registry 中确认镜像已推送。
+4. 点击底部 **创建** 保存。平台会创建 Shipwright `Build` 资源，之后可在构建详情点击 **开始构建** 启动构建并生成 `BuildRun`。
+5. 在构建详情的 **构建运行** 页签查看运行列表；点击某次 BuildRun 进入其 **详情**，在 **日志（Logs）** 页签查看步骤日志。成功后在输出镜像地址对应的 Registry 中确认镜像已推送。
 
 ### 使用 YAML 创建
 
@@ -76,20 +77,20 @@ status: stable
 
 ## 构建运行与排查
 
-创建 `Build` 后，平台通过 `BuildRun` 执行实际构建。在构建详情中可以查看：
+创建 `Build` 后，平台通过 `BuildRun` 执行实际构建。构建详情提供 **详情**、**YAML**、**构建运行**、**事件** 四个页签，**没有“日志”页签**：
 
-- 每次构建运行的状态、开始时间和耗时；
-- 构建步骤的日志输出；
-- 镜像推送结果和失败原因。
+- 在构建详情的 **构建运行** 页签查看每次构建运行的状态、开始时间、耗时和入口；
+- 点击某次 BuildRun 进入构建运行详情，页签为 **详情**、**YAML**、**日志**、**事件**，其中 **日志** 显示构建步骤输出；也可从构建详情侧栏的构建运行条目点击 **查看日志**；
+- 在构建运行详情或事件中查看镜像推送结果和失败原因。
 
 常见失败原因：
 
 | 现象 | 排查方向 |
 |---|---|
-| 拉取源码失败 | 检查 Git URL、分支和 Git 凭据 Secret 是否存在及权限是否正确；仓库是否允许集群访问。 |
+| 拉取源码失败 | 检查 Git Repo URL、高级 Git 选项中的分支/Context dir、Git 凭据或源 Secret 是否存在及权限是否正确；仓库是否允许集群访问。 |
 | Dockerfile 或策略执行失败 | 查看失败步骤日志，确认 Dockerfile 路径、基础镜像拉取、依赖下载和构建命令。 |
 | 推送镜像 401/403 | 检查推送 Secret 的 Registry 地址和账号权限，Secret 是否在目标命名空间。 |
-| 找不到构建策略 | 确认集群已安装所选 `BuildStrategy` / `ClusterBuildStrategy`，或选择其他可用策略。 |
+| 找不到构建策略 | 确认集群已安装所选 `BuildStrategy` / `ClusterBuildStrategy`，或选择其他可用策略；如策略需要参数，确认必填参数已填写。 |
 | BuildRun 一直等待 | 检查命名空间配额、节点资源及执行构建的任务状态。 |
 
 构建日志中可能包含敏感信息，分享日志或截图前应先脱敏。
@@ -124,7 +125,7 @@ Git 应用会创建项目应用记录、初始化开发模板、管理分支环�
 
 ### Q: 如何更新构建使用的 Dockerfile 或分支？
 
-修改源码仓库中的 Dockerfile 后重新触发构建即可。如果使用高级 Git 选项指定了固定分支或提交，需要同步更新该字段。
+修改源码仓库中的 Dockerfile 后，在构建详情点击 **开始构建** 重新触发构建即可。如果使用高级 Git 选项指定了固定分支、提交或 Context dir，需要同步更新对应字段。
 
 ### Q: 构建产生的镜像存储在哪里？
 

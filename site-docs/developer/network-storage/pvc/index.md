@@ -36,10 +36,27 @@ KDO 控制台入口是 **网络存储 → 持久性卷声明**。
 
 ## 挂载到工作负载
 
-1. 编辑目标无状态、有状态、作业或定时任务的容器配置。
-2. 在存储卷中添加已有 PVC，填写挂载路径。
+当前控制台 **添加存储** 操作仅支持以下工作负载类型：
+
+- **Deployment**（无状态）
+- **DeploymentConfig**（如集群启用）
+- **ReplicaSet**
+- **ReplicationController**
+- **StatefulSet**（有状态）
+- **DaemonSet**
+
+操作步骤：
+
+1. 进入目标工作负载（例如 **工作负载 → 无状态** 或 **有状态**），在操作菜单中选择 **添加存储**（或进入详情页操作菜单）。
+2. 选择已有 PVC 或新建 PVC，填写挂载路径、子路径、只读等选项，并选择要挂载的容器。
 3. 保存并等待容器组重新创建。
 4. 进入容器终端或通过应用接口确认挂载目录可读写。
+
+:::note
+
+**Job** 和 **CronJob** 不在控制台“添加存储”支持列表中，无法通过表单挂载已有 PVC；请在 YAML 中直接编辑 `spec.template.spec.volumes`（Job）或 `spec.jobTemplate.spec.template.spec.volumes`（CronJob）并添加 `persistentVolumeClaim.claimName` 与容器 `volumeMounts`。
+
+:::
 
 ```yaml
 apiVersion: v1
@@ -69,7 +86,7 @@ spec:
 
 ### Q: 无法挂载到 Pod？
 
-确认 PVC 与工作负载在同一命名空间且已 Bound，并检查挂载路径和权限。
+确认工作负载类型在“添加存储”支持范围内（Deployment/DeploymentConfig/ReplicaSet/ReplicationController/StatefulSet/DaemonSet），PVC 与工作负载在同一命名空间且已 Bound，并检查挂载路径和权限。Job/CronJob 请通过 YAML 挂载。
 
 ### Q: 如何查看 PVC 使用了哪块存储？
 

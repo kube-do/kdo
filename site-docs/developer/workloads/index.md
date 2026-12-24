@@ -27,7 +27,7 @@ KDO 控制台左侧 **工作负载** 菜单用于查看和操作当前项目环�
 | Kruise有状态 | OpenKruise StatefulSet（集群支持时显示） | [OpenKruise 工作负载](/docs/developer/workloads/kruise/) |
 | 定时任务 | CronJob | [定时任务](/docs/developer/workloads/cronjobs/) |
 | 作业 | Job | [作业](/docs/developer/workloads/jobs/) |
-| 水平容器组自动缩放器 | HPA | [自动扩缩](/docs/developer/workload-operations/hpa/) |
+| 水平容器组自动缩放器 | HPA（仅支持 Deployment、DeploymentConfig） | [自动扩缩](/docs/developer/workload-operations/hpa/) |
 
 ## 工作负载关系
 
@@ -36,6 +36,7 @@ flowchart TD
     A[工作负载] --> B[拓扑 Topology]
     A --> C[容器组 Pod]
     A --> D[无状态应用 Deployment]
+    A --> DC[DeploymentConfig（如集群启用）]
     A --> E[有状态应用 StatefulSet]
     A --> F[作业 Job]
     A --> G[定时任务 CronJob]
@@ -43,12 +44,14 @@ flowchart TD
     A --> I[Kruise 有状态 StatefulSet]
     A --> J[水平容器组自动缩放器 HPA]
     D --> C
+    DC --> C
     E --> C
     F --> C
     G --> F
     H --> C
     I --> C
-    J --> D
+    J -->|仅支持| D
+    J -->|仅支持| DC
 ```
 
 ## 创建与查看
@@ -65,7 +68,7 @@ flowchart TD
 - 打开 **工作负载 → 容器组** 查看当前命名空间的所有容器组。
 - 打开 **工作负载 → 有状态** 查看和管理 StatefulSet。
 - 打开 **工作负载 → 定时任务** 或 **工作负载 → 作业** 查看批处理工作负载。
-- 打开 **工作负载 → 水平容器组自动缩放器** 查看和管理 HPA。
+- 打开 **工作负载 → 水平容器组自动缩放器** 查看和管理 HPA；HPA 表单仅可从 Deployment/DeploymentConfig 操作菜单进入（独立列表的“创建”为 YAML）。
 - 打开 **工作负载 → 拓扑** 查看资源之间的依赖关系。
 
 ## 常见问题

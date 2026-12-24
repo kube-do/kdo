@@ -51,13 +51,13 @@ flowchart LR
 
 | 操作 | 说明 | 文档 |
 |---|---|---|
-| 编辑副本数 / 扩缩容 | 调整期望副本数，或结合 HPA 自动扩缩 | [设置副本数](/docs/developer/workload-operations/scale/) / [HPA](/docs/developer/workload-operations/hpa/) |
+| **编辑 Pod 数 / 编辑容器组数量** | 调整期望 Pod 数（不同页面/语言包显示为“编辑 Pod 数”或“编辑容器组数量”）；存在 HPA 管理副本时会隐藏该入口 | [设置副本数](/docs/developer/workload-operations/scale/) / [HPA](/docs/developer/workload-operations/hpa/) |
 | 编辑更新策略 | 调整 maxUnavailable、maxSurge 或重建策略 | [编辑更新策略](/docs/developer/workload-operations/update-strategy/) |
-| 编辑资源限制 | 设置 CPU、内存的 requests 和 limits | [编辑资源限制](/docs/developer/workload-operations/resource-limits/) |
-| 添加/编辑健康检查 | 配置 Liveness、Readiness、Startup 探针 | [设置健康检查](/docs/developer/workload-operations/health-checks/) |
+| 编辑资源限制 | 弹窗只有 CPU/内存 **limits** 输入，保存时自动推导 requests（CPU 约 /8、内存约 /4），且仅作用于第一个容器；精细配置请编辑 YAML | [编辑资源限制](/docs/developer/workload-operations/resource-limits/) |
+| 设置/编辑健康检查 | 配置 Liveness、Readiness、Startup 探针 | [设置健康检查](/docs/developer/workload-operations/health-checks/) |
 | 添加存储 | 挂载已有 PVC 或新建 PVC | [添加存储](/docs/developer/workload-operations/add-storage/) / [持久性卷声明](/docs/developer/network-storage/pvc/) |
-| 添加/编辑 HPA | 按指标自动扩缩副本 | [HPA](/docs/developer/workload-operations/hpa/) |
-| 添加/编辑 PDB | 限制自愿中断期间不可用副本 | [PDB](/docs/developer/workload-operations/pdb/) |
+| 添加/编辑水平容器组自动缩放器 | 按指标自动扩缩副本；仅 Deployment 和 DeploymentConfig 支持，不从有状态应用操作 | [HPA](/docs/developer/workload-operations/hpa/) |
+| 添加/编辑中断预算 | 限制自愿中断期间不可用副本 | [PDB](/docs/developer/workload-operations/pdb/) |
 
 ## 发布与回滚
 

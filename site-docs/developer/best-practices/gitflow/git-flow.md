@@ -108,7 +108,7 @@ git branch -d release/1.0.0
 ### 3. `hotfix` 分支的紧急修复
 
 生产环境遇到紧急问题时，可以直接从 `master` 分支创建 `hotfix` 分支，进行快速修复后立即发布。
-![git-flow-fix.png](imgs/git-flow-fix.webp)
+![Git Flow hotfix 分支示意图](imgs/git-flow-fix.webp)
 
 
 ```shell
@@ -132,32 +132,66 @@ git branch -d hotfix/critical-bugfix
 这种紧急修复策略保证了项目的灵活性，确保团队能迅速响应生产问题。
 
 ### 4. 自动化测试和持续集成
-无论是 Git Flow 还是其他分支策略，自动化测试和持续集成都非常重要。在 Git Flow 中，可以为 `develop` 分支设置自动化测试，确保功能开发期间代码的稳定性，同时为 `release` 和 `master` 分支设置严格的测试与部署流水线。
+无论是 Git Flow 还是其他分支策略，自动化测试和持续集成都非常重要。在 KDO 中，可以在仓库的 `.tekton/` 目录中维护 PipelineRun，并通过 Pipelines as Code 注解按分支触发。例如为 `develop` 分支运行测试：
 
 ```yaml
-# Jenkinsfile 示例
-pipeline {
-    agent any
-    stages {
-        stage('Test on Develop') {
-            when {
-                branch 'develop'
-            }
-            steps {
-                sh 'make test'
-            }
-        }
-        stage('Deploy on Master') {
-            when {
-                branch 'master'
-            }
-            steps {
-                sh 'make deploy'
-            }
-        }
-    }
-}
+# .tekton/develop-test.yaml
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: develop-test
+  annotations:
+    pipelinesascode.tekton.dev/on-event: "[push]"
+    pipelinesascode.tekton.dev/on-target-branch: "[develop]"
+spec:
+  workspaces:
+    - name: source
+      emptyDir: {}
+  pipelineSpec:
+    workspaces:
+      - name: source
+    tasks:
+      - name: fetch-repository
+        taskRef:
+          resolver: cluster
+          params:
+            - name: kind
+              value: task
+            - name: namespace
+              value: kubedo
+            - name: name
+              value: git-clone
+        params:
+          - name: url
+            value: "{{ repo_url }}"
+          - name: revision
+            value: "{{ revision }}"
+          - name: deleteExisting
+            value: "true"
+        workspaces:
+          - name: output
+            workspace: source
+      - name: test
+        runAfter:
+          - fetch-repository
+        workspaces:
+          - name: source
+            workspace: source
+        taskSpec:
+          workspaces:
+            - name: source
+          steps:
+            - name: test
+              image: registry.example.com/team/ci:latest
+              workingDir: $(workspaces.source.path)
+              script: |
+                #!/usr/bin/env sh
+                set -eu
+                make test
 ```
 
+示例通过 `git-clone` 将仓库拉取到工作区，再在源码目录运行测试；`{{ repo_url }}` 和 `{{ revision }}` 由 Pipelines as Code 注入，测试镜像需包含 `make` 及项目所需工具。也可以直接复用平台标准流水线。
+
+同样可以为 `master` 分支准备部署用的 `.tekton/master-deploy.yaml`，使用 `on-event: "[push]"` 和 `on-target-branch: "[master]"`，并在任务中执行部署命令。Pipelines as Code 会按事件分支读取 `.tekton/` 定义并触发对应流水线，从而把 `develop` 的持续集成和 `master` 的发布流程分开。
 
 自动化测试与持续集成可以减少人为错误，并提高开发流程的效率。

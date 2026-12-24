@@ -66,10 +66,9 @@ status: stable
 
 ### 删除 DaemonSet
 
-1. 列表页勾选 → **删除**
-2. 确认是否保留 Pod：
-   - **删除 DaemonSet 并清理 Pod**（默认）
-   - **仅删除 DaemonSet，保留 Pod**（特殊情况）
+1. 在 DaemonSet 列表或详情页操作菜单点击 **删除**；列表批量删除会打开删除工作负载弹窗，提示将销毁工作负载及其所有关联 Pod，并要求输入 `confirmed` 确认。
+2. 确认后删除 DaemonSet 及其关联的 Pod。当前控制台不提供“仅删除 DaemonSet、保留 Pod”的选项；特殊情况下如需保留 Pod，可使用 `kubectl delete daemonset <name> -n <namespace> --cascade=orphan`。
+3. 节点从集群移除或节点不再匹配 `nodeSelector`/容忍度时，DaemonSet 控制器会回收该节点上对应的 Pod；执行节点 **排空** 时 DaemonSet Pod 和静态镜像 Pod 默认会被跳过。
 
 ---
 
@@ -174,7 +173,7 @@ flowchart TD
 ### 资源管理
 
 - 📊 **资源限制**：设置合理的 requests/limits，避免节点资源耗尽
-- 📊 **节点亲和/反亲和**：如果 DaemonSet 资源消耗大，可反亲和避免同节点多个 Intensive Pod
+- 📊 **节点选择与反亲和说明**：DaemonSet 本身语义是每个匹配节点运行一个 Pod，Pod 反亲和（anti-affinity）不能改变这一语义，也不能避免同一节点上多个不同 DaemonSet 的资源竞争。资源消耗大的守护进程应通过 `nodeSelector`、`tolerations`、专用节点池、拆分 DaemonSet 或独立的 requests/limits 控制资源；需要按节点分布多个副本时，应改用 Deployment/StatefulSet 配合亲和性策略。
 
 ### 运维
 
@@ -221,11 +220,7 @@ spec:
 
 ### Q: DaemonSet 更新不触发滚动更新？
 
-DaemonSet 的 ` RollingUpdate` 仅在以下情况触发：
-- Pod 模板变更（镜像、命令等）
-- 节点加入/移除
-
-如果修改了 `nodeSelector`，已存在的 Pod 不会立即迁移，需要手动删除 Pod 触发重建。
+DaemonSet 的 `RollingUpdate` 主要在 Pod 模板变更时触发；节点加入时会为新节点创建 Pod，节点移除或不再匹配选择器/容忍度时会回收该节点上的 Pod。如果修改了 `nodeSelector`，已存在但不再匹配的 Pod 会被清理，而新匹配节点会补建 Pod；如需立即生效可检查 DaemonSet 状态和 Pod 清理情况。
 
 ### Q: DaemonSet 占用资源太多怎么办？
 

@@ -1,6 +1,6 @@
 ---
 title: "全局资源搜索"
-description: "全局资源搜索 可以在多个集群、多个命名空间中快速定位资源，支持按 名称、IP 地址/CIDR、命名空间、标签、应用、状态 检索，并对模糊匹配结果按相关度排序。"
+description: "全局资源搜索 可以在多个集群、多个命名空间中快速定位资源，支持按 名称、IP 地址/CIDR、命名空间、标签、应用、状态 和 Ingress 主机名 检索，并对模糊匹配结果按相关度排序。"
 sidebar_position: 3
 doc_type: explanation
 audience: [developer]
@@ -13,7 +13,7 @@ status: stable
 
 :::note
 
-**全局资源搜索**可以在多个集群、多个命名空间中快速定位资源，支持按**名称、IP 地址/CIDR、命名空间、标签、应用、状态**检索，并对模糊匹配结果按相关度排序。
+**全局资源搜索**可以在多个集群、多个命名空间中快速定位资源，支持按**名称、IP 地址/CIDR、命名空间、标签、应用、状态和 Ingress 主机名**检索，并对模糊匹配结果按相关度排序。
 
 :::
 
@@ -22,6 +22,7 @@ status: stable
 - 只记得容器组名称的一部分，或它的 Pod IP；
 - 想找出某个标签（`app=nginx`）在所有环境中的资源；
 - 想按应用或状态筛选某个命名空间下的工作负载；
+- 想定位某个域名对应的 Ingress；
 - 需要在多个集群之间确认某个资源部署在哪里。
 
 搜索完全遵循 [Kubernetes RBAC 权限模型](/docs/admin/access-control/rbac/)：只会返回当前用户有权读取的资源。
@@ -34,7 +35,7 @@ status: stable
 
 ```mermaid
 flowchart TD
-    A[输入查询] --> B[解析查询<br/>关键词 / kind / ns / cluster / ip / label / app / status]
+    A[输入查询] --> B[解析查询<br/>关键词 / kind / ns / cluster / ip / label / app / status / host]
     B --> C{是否只查询 KDO 应用资源}
     C -->|是| D[只选择主集群]
     C -->|否| E[按范围选择目标集群]
@@ -56,12 +57,12 @@ flowchart TD
 
 | 入口 | 说明 |
 |------|------|
-| 顶栏 **搜索资源** | 控制台顶部搜索框，点击后打开快捷搜索面板 |
-| 主页 → 搜索 | `主页` 左侧导航的搜索入口（`/search-page/ns/:ns`），按当前命名空间打开搜索页 |
+| 顶栏 **搜索资源** | 控制台顶部搜索框，点击后打开快捷搜索面板，默认在所有有权限的集群和命名空间中搜索 |
 | `Ctrl + K` / `Cmd + K` | 在任意页面打开快捷搜索面板（输入框内不触发） |
-| `/kdo-search` | 完整搜索结果页，可通过快捷面板的 **查看全部结果** 进入 |
+| `/kdo-search` | 完整搜索结果页，可通过快捷面板的 **查看全部结果** 进入；页面提供资源类型和搜索范围选择器 |
+| 主页 → 搜索 | `主页` 左侧导航的资源搜索入口（`/search-page/ns/:ns`），只在**当前集群、当前命名空间**内搜索资源，不是全局搜索 |
 
-快捷面板最多展示少量高相关结果，按 `↑` / `↓` 选择、`Enter` 打开、`Esc` 关闭；点击 **查看全部结果** 会带着当前查询跳转到结果页。
+快捷面板最多展示少量高相关结果，按 `↑` / `↓` 选择、`Enter` 打开、`Esc` 关闭；点击 **查看全部结果** 会带着当前查询跳转到 `/kdo-search`。
 
 ## 使用方式
 
@@ -81,21 +82,31 @@ nginx web
 
 | 语法 | 示例 | 说明 |
 |------|------|------|
-| 自由关键词 | `nginx` | 匹配资源名称、显示名、命名空间、标签值等 |
-| `kind:` / `kinds:` | `kind:Pod`、`kinds:Pod,Service` | 限定资源类型，多个类型用逗号分隔 |
+| 自由关键词 | `nginx` | 匹配资源名称、显示名、命名空间、标签值、状态等 |
+| `kind:` / `kinds:` | `kind:Pod`、`kinds:Pod,Service` | 限定资源类型，多个类型用逗号分隔；支持 `po`、`deploy`、`sts`、`svc`、`ing` 等别名 |
 | `ns:` / `namespace:` | `ns:dev`、`namespace:prod` | 限定命名空间；仅支持一个命名空间 |
-| `cluster:` | `cluster:member-1` | 限定集群 |
+| `cluster:` | `cluster:member-1` | 限定集群，可用逗号分隔多个集群 |
 | `ip:` | `ip:10.0.0.1`、`ip:10.0.0.0/24` | 按 IP 或 CIDR 匹配 |
-| `label:` | `label:app`、`label:app=nginx` | 按标签键或键值匹配 |
-| `app:` | `app:shop` | 按 KDO 应用名匹配 |
-| `status:` | `status:Running` | 按状态匹配 |
-| `-` 前缀 | `-status:Terminating`、`-dev` | 排除匹配项 |
+| `label:` | `label:app`、`label:app=nginx` | 按标签键存在性或键值匹配 |
+| `app:` | `app:shop` | 按 KDO 应用名匹配，可用逗号分隔多个值 |
+| `status:` | `status:Running` | 按状态匹配，可用逗号分隔多个状态 |
+| `host:` / `hosts:` | `host:shop.example.com`、`hosts:shop.example.com,www.example.com` | 按 Ingress 主机名匹配，可用逗号分隔多个主机；`host:example.com` 也会匹配 `shop.example.com` 等子域名 |
+| `-` 前缀 | `-dev`、`-kind:ingress` | 排除包含该自由词的命中，或排除指定资源类型 |
 | 裸 IP | `10.0.0.1` | 自动识别为 IP 或 CIDR 过滤 |
+
+示例：
+
+```text
+kind:ingress host:shop.example.com
+kind:ingress hosts:shop.example.com,www.example.com
+kind:pod status:Running ns:dev
+label:app=web -dev
+```
 
 :::note
 
 - 目前只支持**一个** IP/CIDR 过滤条件，输入多个会返回提示。
-- `ns:`、`cluster:`、`ip:`、`label:`、`app:`、`status:` 暂不支持负向写法（`-ns:` 等）。
+- `ns:`、`cluster:`、`ip:`、`label:`、`app:`、`status:`、`host:`/`hosts:` 不支持负向写法（如 `-status:Terminating`、`-ns:` 会报错）；排除用法仅支持 `-自由词` 和 `-kind:`/`-kinds:`。
 - 查询长度上限为 256 个字符。
 
 :::
@@ -167,13 +178,12 @@ nginx web
 
 ## 与其他搜索入口的区别
 
-Console 中还有两个按当前集群工作的资源搜索入口，三者用途不同：
+控制台中有两类资源搜索入口，用途不同：
 
 | 入口 | 范围 | 适用场景 |
 |------|------|----------|
-| 顶栏搜索框、`Ctrl/Cmd+K` 或 `/kdo-search` | 所有有权限的集群和命名空间 | 按名称、IP、命名空间、标签、应用或状态跨集群查找 |
-| 左侧导航 **主页 → 搜索**（`/search-page/ns/:ns`） | 当前集群、当前命名空间 | 在当前命名空间快速搜索资源 |
-| 完整搜索结果页 `/kdo-search` | 当前选择的集群和命名空间范围 | 按名称、标签、IP、状态等条件筛选并查看分组结果 |
+| 顶栏搜索框、`Ctrl/Cmd + K`、`/kdo-search` | 全局搜索：默认所有有权限的集群和命名空间；结果页可切换为当前集群/所有命名空间或当前集群/当前命名空间 | 跨集群、跨命名空间按名称、IP、命名空间、标签、应用、状态或 Ingress 主机名查找 |
+| 左侧导航 **主页 → 搜索**（`/search-page/ns/:ns`） | 资源搜索：仅当前集群、当前命名空间 | 在当前命名空间快速搜索资源 |
 
 全局搜索不会替换列表页的筛选能力。需要按资源类型浏览当前集群对象时，可以直接进入对应资源列表页。
 

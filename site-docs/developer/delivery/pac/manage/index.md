@@ -24,15 +24,15 @@ tkn pac resolve .tekton/pipeline-run-definition.yaml
 
 ## 运行 PipelineRun
 
-默认配置下，Pipelines as Code 在仓库默认分支的 `.tekton/` 目录中运行匹配事件的 PipelineRun。
+默认配置下，Pipelines as Code 从**触发事件所属分支**的 `.tekton/` 目录读取并运行匹配的 PipelineRun（例如推送到 `feature/x` 时读取 `feature/x` 分支的 `.tekton/`）。只有在流水线来源配置为默认分支（`pipelinerun_provenance: default_branch`）时，才统一使用仓库默认分支中的 `.tekton/` 定义。
 
 **Pull Request 的非默认分支触发**：
 
-对于来自非默认分支的 PR，Pipelines as Code 仅在以下条件下运行流水线：
+对于来自非默认分支的 PR，Pipelines as Code 在以下任一条件下运行流水线：
 
-1. 作者是仓库所有者
-2. 作者是仓库协作者
-3. 作者是组织的公开成员
+1. 作者是仓库所有者或协作者
+2. 作者是组织的公开或私有成员
+3. 作者对仓库分支有 push 权限
 4. `OWNERS` 文件中 `approvers` 或 `reviewers` 部分列出了 PR 作者
 
 如果 PR 作者不满足条件，有权限的用户可以在 PR 上评论 `/ok-to-test` 来批准执行。
@@ -41,10 +41,10 @@ tkn pac resolve .tekton/pipeline-run-definition.yaml
 
 ```bash
 # 追踪最后一次 PipelineRun
-tkn pac logs -n <my_pipeline_ci> -L
+tkn pac logs -n my-pipeline-ci -L
 
 # 交互式选择 PipelineRun
-tkn pac logs -n <my_pipeline_ci>
+tkn pac logs -n my-pipeline-ci
 ```
 
 对于 GitHub App，PipelineRun URL 会显示在 GitHub 的 **Checks** 标签页中，点击即可跟踪执行。
@@ -113,23 +113,22 @@ spec:
 | `/cancel` | 取消所有 PipelineRun |
 | `/cancel <pipeline_run_name>` | 取消指定的 PipelineRun |
 
-**权限要求**（评论作者需满足）：
-- 仓库所有者
-- 仓库协作者
-- 组织的公开成员
+**权限要求**（评论作者需满足以下任一条件；PR 评论命令在 GitHub App 和 GitHub Webhook 下均可用）：
+- 仓库所有者或协作者
+- 组织的公开或私有成员
+- 对仓库分支有 push 权限的用户
 - `OWNERS` 文件中列出的审批者或审查者
 
 **使用方式**：
-- **PR/MR**：直接在 PR 评论中使用命令
-- **Push 请求**：在提交消息中包含命令
-- **GitHub App**：在 **Checks** 标签页点击 **Re-run all checks**
+- **PR/MR**：直接在 PR/MR 评论中使用 `/test`、`/retest`、`/cancel`、`/ok-to-test` 等命令。
+- **提交评论**：在提交页面的行号上添加评论（不是写在提交消息里）。提交评论上的命令需要 GitHub App 集成；GitHub Webhook 模式下 PR 评论命令可用，但提交评论命令和 **Re-run all checks** 按钮不可用。
+- **GitHub App**：可在 **Checks** 标签页点击 **Re-run all checks**。
 
 **在提交上执行命令**：
 
-```bash
-# 在 GitHub Commits 或 GitLab History 中
+```text
+# 在 GitHub Commits 或 GitLab 提交历史中
 # 点击提交，在行号上添加评论
-# 示例：
 This is a comment inside a commit.
 /retest example_pipeline_run
 ```
@@ -169,13 +168,13 @@ This is a comment inside a commit.
 - Pipelines as Code 在 Repository CR 中存储最近 5 条 PipelineRun 状态消息
 
 ```bash
-kubectl get repo -n <pipelines_as_code_ci>
+kubectl get repo -n my-pipeline-ci
 ```
 
 输出示例：
 ```
-NAME                   URL                                                          NAMESPACE              SUCCEEDED   REASON       STARTTIME   COMPLETIONTIME
-pipelines-as-code-ci   https://github.com/openshift-pipelines/pipelines-as-code     pipelines-as-code-ci   True        Succeeded    59m         56m
+NAME       URL                            NAMESPACE         SUCCEEDED   REASON       STARTTIME   COMPLETIONTIME
+my-repo    https://github.com/owner/repo   my-pipeline-ci    True        Succeeded    59m         56m
 ```
 
 ```bash
@@ -208,7 +207,7 @@ apiVersion: "pipelinesascode.tekton.dev/v1alpha1"
 kind: Repository
 metadata:
   name: repo
-  namespace: ns
+  namespace: my-namespace
 spec:
   url: "https://github.com/owner/repo"
   git_provider:
@@ -223,30 +222,42 @@ spec:
       type: webhook-url
 ```
 
-**Secret 示例**：
+**Secret 示例**（Secret 必须与 Repository CR 位于同一命名空间）：
 
 ```yaml
 apiVersion: v1
 kind: Secret
 metadata:
   name: repo-incoming-secret
-  namespace: ns
+  namespace: my-namespace
 type: Opaque
 stringData:
-  secret: <very_secure_shared_secret>
+  secret: replace-with-shared-secret
 ```
 
-**支持的 Git 提供商**：`github`、`gitlab`、`bitbucket-cloud`
+**支持的 Git 提供商**：`github`、`gitlab`、`forgejo`/`gitea`、`gitee`、`codeup`、`bitbucket-cloud`、`bitbucket-datacenter`（使用 webhook 方式时需在 `git_provider.type` 中声明类型）。
 
-**触发命令**：
+**触发 PipelineRun 的注解**：
+
+```yaml
+metadata:
+  annotations:
+    pipelinesascode.tekton.dev/on-event: "[incoming]"
+    pipelinesascode.tekton.dev/on-target-branch: "[main]"
+```
+
+**触发命令**（推荐使用 POST JSON 请求体；URL 查询参数方式已不推荐）：
 
 ```bash
-curl -X POST 'https://control.pac.url/incoming?secret=very-secure-shared-secret&repository=repo&branch=main&pipelinerun=target_pipelinerun'
+curl -X POST "${PAC_CONTROLLER_URL}/incoming" \
+  -H "Content-Type: application/json" \
+  -d '{"repository":"repo","namespace":"my-namespace","branch":"main","pipelinerun":"target-pipelinerun","secret":"replace-with-shared-secret"}'
 ```
 
-- Pipelines as Code 将传入 URL 匹配为 `push` 事件
-- 不自动报告触发流水线的状态
-- 在流水线中添加 `finally` 任务或使用 `tkn pac` CLI 查看状态
+- 将 `${PAC_CONTROLLER_URL}` 替换为 Pipelines as Code 控制器公共地址，例如 `https://pac.example.com`
+- 请求中的 `secret` 必须与 Secret 中的 `secret` 值一致；`namespace` 用于在多个同名 Repository CR 之间消除歧义
+- Pipelines as Code 将传入请求匹配为 `incoming` 事件（按 push 语义处理）
+- 不自动报告触发流水线的状态；可在流水线中添加 `finally` 任务，或使用 `tkn pac` CLI 查看状态
 
 ---
 

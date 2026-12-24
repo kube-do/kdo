@@ -11,10 +11,10 @@ status: stable
 
 **先决条件**：
 - 集群上已安装 Pipelines as Code
-- 已生成 GitLab Personal Access Token（项目或组织管理员权限）
-- 如需使用 `tkn pac` CLI 配置 webhook，token 需有 `admin:repo_hook` 权限
+- 已生成 GitLab Personal Access Token，至少具备 `api` scope（用于配置 Webhook、读取 MR 和回写状态/评论；使用自建 GitLab 时同样在实例上创建）
+- 如需自动轮换 token，token 需设置有效期；项目级 token 无法访问 fork 仓库，Pipelines as Code 会将流水线结果以 MR 评论形式显示
 
-> 如果使用仅限特定项目的 token，无法通过 API 访问从 fork 仓库发送的合并请求（MR），Pipelines as Code 会将流水线结果以评论形式显示在 MR 上。
+> 如果使用仅限特定项目的 token，无法通过 API 访问从 fork 仓库发送的合并请求（MR），Pipelines as Code 会将流水线结果以评论形式显示在 MR 上。推荐使用组织/组级 token 或机器人账号 token 获得更完整的状态回写能力。
 
 ## 自动配置（使用 CLI）
 
@@ -33,9 +33,9 @@ tkn pac create repo
 ✓ Setting up GitLab Webhook for Repository https://gitlab.com/owner/repo
 ? Please enter the project ID for the repository you want to be configured,
   project ID refers to a unique ID (e.g. 34405323) shown at the top of your GitLab project: 17103
-👀 I have detected a controller url: https://pipelines-as-code-controller-openshift-pipelines.apps.example.com
+👀 I have detected a controller url: https://pipelines-as-code-controller-pipelines-as-code.apps.example.com
 ? Do you want me to use it? Yes
-? Please enter the secret to configure the webhook for payload validation (default: lFjHIEcaGFlF): lFjHIEcaGFlF
+? Please enter the secret to configure the webhook for payload validation (default: replace-with-random-secret): replace-with-random-secret
 ℹ ️You now need to create a GitLab personal access token with `api` scope
 ℹ ️Go to this URL to generate one https://gitlab.com/-/profile/personal_access_tokens
 ? Please enter the GitLab access token: **************************
@@ -59,11 +59,11 @@ echo https://$(kubectl get ingress -n pipelines-as-code pipelines-as-code-contro
 
    - **URL**：Pipelines as Code 控制器公共 URL
    - **Secret**：运行 `openssl rand -hex 20` 生成
-   - **触发事件**：选择 "Let me select individual events"：
-     - Commit comments
-     - Issue comments
-     - Pull requests
-     - Pushes
+   - **触发事件**：在 GitLab Webhook 中勾选：
+     - Merge request events
+     - Push events
+     - Comments
+     - Tag push events
 
 3. 创建 k8s Secret：
 
@@ -84,7 +84,8 @@ metadata:
 spec:
   url: "https://gitlab.com/owner/repo"
   git_provider:
-    # 私有 GitLab 实例：取消注释并设置 API URL
+    type: "gitlab"
+    # 自建 GitLab 实例：取消注释并设置实例根地址（包含协议，不要带 /api/v4）
     # url: "https://gitlab.example.com/"
     secret:
       name: "gitlab-webhook-config"
@@ -94,10 +95,10 @@ spec:
       key: "webhook.secret"
 ```
 
-> `git_provider.url`：如果使用私有 GitLab 实例，设置此字段为 GitLab API 的 URL。例如仓库 URL 为 `https://gitlab.example.com/owner/repo`，API URL 为 `https://gitlab.example.com/`。
+> `git_provider.url`：如果使用自建 GitLab 实例，设置此字段为实例根地址（例如 `https://gitlab.example.com/`），不要附加 `/api/v4`；pipelines-as-code 会自动拼接 API 路径。
 
 **验证**：
 - 在 GitLab 项目 **Settings → Webhooks** 确认 webhook URL 指向 Pipelines as Code 控制器
 - 点击 **Test → Push events** 测试连接
 - 推送提交或创建 MR 触发 PipelineRun
-- 检查 PipelineRun 状态是否报告回 GitLab
+- 检查 PipelineRun 状态是否以提交状态或 MR 评论形式报告回 GitLab

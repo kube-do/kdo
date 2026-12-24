@@ -88,8 +88,8 @@ RBAC是Kubernetes中一个核心的授权策略，通过它，管理员可以实
 ### Kubernetes RBAC的三要素
 
 1. **Subjects**，也就是主体。可以是开发人员、集群管理员这样的自然人，也可以是系统组件进程，或者是 Pod 中的逻辑进程；在k8s中有以下三种类型：
-   `User`：用户，这是有外部独立服务进行管理的。
-   `Group`：组，这是用来关联多个账户的，集群中有一些默认创建的组，比如cluster-admin。
+   `User`：用户，通常由外部身份提供商或 KDO 本地用户同步/创建；KDO 控制台可以创建和编辑本地用户。
+   `Group`：组，用来关联多个账户。集群中存在一些系统内置组（如 `system:authenticated`、`system:serviceaccounts`）；`cluster-admin` 是内置的 **ClusterRole**，不是默认组。
    `ServiceAccount`：服务帐户，由 Kubernetes API 管理并属于某个命名空间，适用于集群内运行的应用和自动化任务，通过 API 完成身份认证。
 2. **API Resource**，也就是请求对应的访问目标。在 Kubernetes 集群中也就是各类资源比如Pod、Deployment、Service等；
 3. **Verbs**，对应为请求对象资源可以进行哪些操作，包括但不限于`get`，`list`, `watch`, `create`, `update`, `patch`, `delete`,`deletecollection`等。
@@ -120,9 +120,8 @@ Kubernetes 本身并不直接管理用户账户；相反，它依赖外部的认
 
 :::warning
 
-在 KDO 平台中，用户和用户组信息来自平台配置的 OIDC 身份提供商（默认使用 Casdoor，也可选择 Keycloak 或其他兼容 OIDC 的提供商）。
-用户管理页面主要用于查看这些身份和组关系，编辑用户组关系通常应在上游身份提供商中完成。
-这种设计确保了所有用户数据和权限管理都能在单一的身份提供商中集中处理，不仅简化了用户的管理工作，还增强了安全性和一致性。
+在 KDO 平台中，用户和用户组可以来自平台配置的 OIDC 身份提供商（默认使用 Casdoor，也可选择 Keycloak 或其他兼容 OIDC 的提供商），由 KDC 约每 5 分钟同步一次；管理员也可以在控制台创建和编辑本地用户、创建本地组并管理成员。同步用户/组和本地用户/组可以同时存在，KDC 同步不会删除本地对象。
+用户管理页面除查看身份展示、邮箱、全名、电话和启用状态外，也支持创建用户（含初始密码）、编辑用户信息以及创建/编辑本地组。企业微信、钉钉、飞书 ID 等字段由身份提供商同步，在控制台只读。
 
 :::
 
@@ -134,7 +133,7 @@ Kubernetes 本身并不直接管理用户账户；相反，它依赖外部的认
 
 :::note
 
-在 Kubernetes 中，`用户组（Group）`并不是直接由 Kubernetes 管理的实体，而是通过外部认证服务或机制来定义和管理。当用户试图访问 Kubernetes API 时，认证插件负责验证用户的身份，并且可以将用户映射到一个或多个组中。
+在 Kubernetes 中，`用户组（Group）`并不是直接由 Kubernetes API 管理的用户账号实体，而是通过外部认证服务或 KDO 的 `Group` CR 来定义和同步。当用户试图访问 Kubernetes API 时，认证插件负责验证用户的身份，并且可以将用户映射到一个或多个组中；KDO 以 `group.spec.groupName` 作为 token 的 groups claim 最终取值，并应用 `auth.groupsPrefix`（需与 kube-apiserver 的 `groups.prefix` 一致，默认 `kdo:`）。本地逻辑组的 `groupName` 可为空，此时 RBAC 使用 `metadata.name` 匹配。
 然后，Kubernetes 的 RBAC 或其他授权模块可以根据这些组来决定允许或拒绝特定用户的请求。
 
 :::
@@ -148,7 +147,7 @@ Kubernetes 本身并不直接管理用户账户；相反，它依赖外部的认
 :::note
 
 用户组的主要作用是简化权限管理。你可以为一组用户分配相同的权限，而不需要单独为每个用户配置权限。
-例如，你可能有一个开发团队，所有成员都需要对某些命名空间有读写权限。在这种情况下，你可以创建一个包含所有开发者的组，并为该组分配适当的权限。
+例如，你可能有一个开发团队，所有成员都需要对某些命名空间有读写权限。在这种情况下，你可以创建一个包含所有开发者的组（本地组或在身份提供商中维护并同步的组），并为该组分配适当的权限。
 
 :::
 
@@ -209,4 +208,4 @@ Kubernetes RBAC 的角色(Role)或 集群角色(ClusterRole) 中包含一组代�
 
 ### 创建角色绑定
 
-在项目成员或访问控制页面为成员分配角色后，平台会自动创建对应的 RoleBinding；也可以使用 `kubectl create rolebinding` 手动创建。
+命名空间详情页中的 **项目访问** 页面可用于为成员分配项目访问角色，控制台会自动创建或更新对应的 RoleBinding；更高级的访问控制可在 **角色绑定** 页面或使用 `kubectl create rolebinding` 手动管理。`cluster-admin` 是 ClusterRole，如需集群管理员权限应通过 ClusterRoleBinding 显式授予，不要依赖任何默认组。

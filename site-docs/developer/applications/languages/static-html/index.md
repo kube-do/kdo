@@ -1,6 +1,6 @@
 ---
 title: "静态 HTML（Nginx）"
-description: "在 KDO 中使用 Nginx 1.27 和 html 模板构建、部署静态 HTML 站点。"
+description: "在 KDO 中使用 Nginx 开发模板（html）构建、部署静态 HTML 站点。"
 sidebar_position: 9
 doc_type: how-to
 audience: [developer]
@@ -11,19 +11,15 @@ status: stable
 
 ## 概述
 
-KDO 通过 **Nginx** 开发语言和 **`html`** 开发模板部署静态 HTML 站点。新建 Git 应用时，当前可选项为：
+KDO 通过 **Nginx** 开发语言和 **`html`** 开发模板部署静态 HTML 站点。可用版本和模板矩阵见[语言与开发模板](/docs/developer/applications/languages/)，由集群开发模板 ConfigMap 动态提供，请以创建表单的实际下拉为准。
 
-| 开发语言 | 开发版本 | 开发模板 | 说明 |
-|---|---|---|---|
-| Nginx | 1.27 | `html` | 使用 Nginx 1.27 提供静态页面访问 |
-
-该模板适用于纯静态 HTML/CSS/JavaScript 站点，或构建产物已经是静态文件的简单前端项目。旧文档中的 `static-html`、`2048 Demo`、`web.conf` 等写法不代表当前模板名称和内容；页面路径 `/languages/static-html/` 仅为兼容旧链接保留。
+该模板适用于纯静态 HTML/CSS/JavaScript 站点，或构建产物已经是静态文件的简单前端项目。
 
 ## 创建与配置
 
 1. 准备包含静态页面文件的 Git 仓库，例如根目录或模板约定的静态目录中存在 `index.html`；
 2. 按 [创建并运行语言应用](/docs/developer/applications/languages/create-application/) 进入 **添加Git应用**；
-3. 开发语言选择 **Nginx**，开发版本选择 **1.27**，开发模板选择 **`html`**；
+3. 开发语言选择 **Nginx**，开发版本按当前控制台下拉选择，开发模板选择 **`html`**；
 4. 在 **更多应用信息 → 应用端口** 中填写站点监听端口。请以模板生成的 Nginx 配置和 Dockerfile 中实际监听端口为准；
 5. 创建应用并初始化后，检查生成的 Nginx 配置文件和静态文件目录，确保站点根目录与 `index.html` 所在位置一致；
 6. 在 **分支环境** 运行流水线并访问工作负载，确认页面可正常返回。
@@ -48,7 +44,7 @@ KDO 通过 **Nginx** 开发语言和 **`html`** 开发模板部署静态 HTML �
 
 ### 为什么文档里写的是 Nginx 而不是 static-html？
 
-控制台当前的语言选项为 **Nginx**，版本 **1.27**，模板 **`html`**。`static-html` 是旧模板名称，仅保留旧页面路径，不再作为当前创建表单的选项。
+控制台当前的语言选项为 **Nginx**，开发模板为 **`html`**；`static-html` 仅为兼容旧链接保留的页面路径，不是当前创建表单的选项。
 
 ### 构建成功但页面显示 404？
 

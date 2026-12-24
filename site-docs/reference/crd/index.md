@@ -5,11 +5,11 @@ sidebar_position: 6
 doc_type: reference
 audience: [admin, developer]
 owner: docs-team
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-本页由 CRD 清单生成，字段以对应版本的 OpenAPI schema 为准。升级 KDC 或 PAC 后应重新生成。
+本页由 CRD 清单生成，字段以对应版本的 OpenAPI schema 为准；如与集群实际 CRD 定义不一致，以 CRD 定义（集群中的 CRD OpenAPI schema）为准。升级 KDC 或 PAC 后应重新生成。
 
 ## 用户与平台资源
 
@@ -17,7 +17,7 @@ status: stable
 |---|---|---|---|---|
 | [AppEnv](./kdc.md#app-env) | `kube-do.cn/v1` | Namespaced | 5 | 项目环境，定义环境类型、目标集群以及删除时是否清理命名空间。 |
 | [AppProject](./kdc.md#app-project) | `kube-do.cn/v1` | Cluster | 4 | 应用项目，定义项目成员以及删除时是否清理命名空间。 |
-| [Cluster](./kdc.md#cluster) | `kube-do.cn/v1` | Cluster | 11 | 纳管集群的连接、默认域名、监控日志地址、镜像仓库与 OIDC 配置。 |
+| [Cluster](./kdc.md#cluster) | `kube-do.cn/v1` | Cluster | 13 | 纳管集群的连接、默认域名、监控日志地址、告警/监控认证、镜像仓库与 OIDC 配置。 |
 | [Group](./kdc.md#group) | `kube-do.cn/v1` | Cluster | 3 | 用户组，映射 IdP 的 groups claim，并作为 RBAC 授权主体。 |
 | [KdcCertificate](./kdc.md#kdc-certificate) | `kube-do.cn/v1` | Cluster | 5 | 证书分发对象，按域名和集群把 TLS Secret 分发到目标命名空间。 |
 | [Notification](./kdc.md#notification) | `kube-do.cn/v1` | Namespaced | 3 | 通知事件与投递记录，由通知控制器创建和维护。 |

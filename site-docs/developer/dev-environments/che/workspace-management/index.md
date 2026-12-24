@@ -1,6 +1,6 @@
 ---
 title: "工作区管理"
-description: "Che Dashboard 的 工作区 页面（路由 /workspaces ）集中管理你的全部云开发环境，支持查看状态、启动、停止、删除与备份恢复等操作。"
+description: "云开发环境 Dashboard 的“工作区”页面（路由 /workspaces）集中管理你的全部云开发环境，支持查看状态、启动、停止、删除与备份恢复等操作。"
 sidebar_position: 2
 doc_type: explanation
 audience: [developer]
@@ -9,8 +9,8 @@ last_reviewed: 2026-12-22
 status: stable
 ---
 
-Che Dashboard 的 **工作区** 页面（路由 `/workspaces`）集中管理你的全部云开发环境，支持查看状态、启动、停止、删除与备份恢复等操作。
-![workespaces.png](imgs/workspaces.webp)
+云开发环境 Dashboard的 **工作区** 页面（路由 `/workspaces`）集中管理你的全部云开发环境，支持查看状态、启动、停止、删除与备份恢复等操作。
+![workspaces.webp](imgs/workspaces.webp)
 ## 工作区列表页
 
 
@@ -54,12 +54,6 @@ Che Dashboard 的 **工作区** 页面（路由 `/workspaces`）集中管理你�
 | **Terminating** | 正在删除 |
 | **Deprecated** | 已弃用（旧版工作区，需删除重建） |
 
-:::note
-
-若工作区存在 SCC（Security Context Constraints，OpenShift 安全上下文约束）不匹配，会显示失败警告图标。
-
-:::
-
 ### 行操作
 
 每行有一个 **打开** 按钮与 **⋮（更多操作）** 菜单：
@@ -96,7 +90,7 @@ Che Dashboard 的 **工作区** 页面（路由 `/workspaces`）集中管理你�
 
 ## 工作区详情页
 
-![preferences-detail.png](imgs/preferences-detail.webp)
+![preferences-detail.webp](imgs/preferences-detail.webp)
 在工作区列表中点击工作区名称进入详情页（路由 `/workspace/:namespace/:workspaceName`），包含 **6 个 Tab**：
 
 | Tab | 说明 |
@@ -112,7 +106,7 @@ Che Dashboard 的 **工作区** 页面（路由 `/workspaces`）集中管理你�
 
 | 字段 | 说明 | 可编辑 |
 |------|------|--------|
-| **工作区名称** | 点击铅笔图标弹窗编辑名称 | 停止/失败状态时可编辑 |
+| **工作区名称** | 点击铅笔图标弹窗编辑名称；最长 63 字符，允许字母、数字、连字符（-）、下划线（_）和点（.），须以字母或数字开头和结尾 | 停止/失败状态时可编辑 |
 | **Kubernetes 命名空间** | 工作区所在的命名空间 | 只读 |
 | **存储类型** | 临时存储 / 按用户 / 按工作区 | 停止/失败状态时可编辑 |
 | **AI 工具** | 工作区注入的 AI 工具，无则显示「无」 | 停止/失败状态时可编辑 |
@@ -179,7 +173,7 @@ Che Dashboard 的 **工作区** 页面（路由 `/workspaces`）集中管理你�
 
 #### Q: 如何彻底清理某个工作区（含代码）？
 
-**操作方法：** 在列表页或详情页选择 **删除工作区**，并在确认框勾选「我理解此操作无法撤销。」后确认。删除会同时清理其持久化数据，**不可恢复**，如需保留请先通过备份恢复机制导出。
+**操作方法：** 在列表页或详情页选择 **删除工作区**，并在确认框勾选「我理解此操作无法撤销。」后确认。删除会同时清理其持久化数据，**不可恢复**，如需保留请先把代码提交到 Git 仓库，并在停止工作区后确认平台备份已成功生成（备份由 DevWorkspace Operator 按集群配置自动创建）。
 
 #### Q: 删除工作区提示需要先停止其他 Per-user 存储的工作区？
 

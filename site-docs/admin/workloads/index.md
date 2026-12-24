@@ -1,6 +1,6 @@
 ---
 title: "工作负载"
-description: "管理员控制台的工作负载菜单包含组件拓扑、容器组、无状态、有状态、Kruise 工作负载、守护进程集、副本集、定时任务、作业、保密字典、配置映射、水平容器组自动缩放器和容器组中断预算。"
+description: "管理员控制台的工作负载菜单包含组件拓扑、容器组、无状态、有状态、Kruise 无状态、Kruise 有状态、守护进程集、副本集、定时任务、作业、保密字典、配置映射、水平容器组自动缩放器和容器组中断预算。"
 sidebar_position: 4
 doc_type: explanation
 audience: [admin]
@@ -19,8 +19,8 @@ status: stable
 | 容器组 | Pod | [容器组](/docs/developer/workloads/pods/) |
 | 无状态 | Deployment | [无状态应用](/docs/developer/workloads/deployments/) |
 | 有状态 | StatefulSet | [有状态应用](/docs/developer/workloads/statefulsets/) |
-| Kruise 无状态 | OpenKruise CloneSet | [Kruise 工作负载](/docs/developer/workloads/kruise/) |
-| Kruise 有状态 | OpenKruise StatefulSet | [Kruise 工作负载](/docs/developer/workloads/kruise/) |
+| Kruise 无状态 | OpenKruise CloneSet | [Kruise 无状态](/docs/developer/workloads/kruise/) |
+| Kruise 有状态 | OpenKruise StatefulSet | [Kruise 有状态](/docs/developer/workloads/kruise/) |
 | 守护进程集 | DaemonSet | [守护进程集](/docs/admin/workloads/daemonsets/) |
 | 副本集 | ReplicaSet | [副本集](/docs/admin/workloads/replicaset/) |
 | 定时任务 | CronJob | [定时任务](/docs/developer/workloads/cronjobs/) |

@@ -5,11 +5,11 @@ sidebar_position: 7
 doc_type: reference
 audience: [admin, developer]
 owner: docs-team
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-本页由 CRD 清单生成。字段以对应版本的 OpenAPI schema 为准；`metadata` 等标准字段不再重复。
+本页由 CRD 清单生成。字段以对应版本的 OpenAPI schema 为准；如与集群实际 CRD 定义不一致，以 CRD 定义（集群中的 CRD OpenAPI schema）为准；`metadata` 等标准字段不再重复。
 
 ## AppEnv {#app-env}
 
@@ -97,8 +97,10 @@ status: stable
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `apiServerURL` | `string` | 否 | ApiServerURL 集群K8S API Server的地址 |
-| `clusterAlertManagerURL` | `string` | 否 | ClusterAlertManagerURL 集群告警发送者URL，默认是AlertManager |
+| `clusterAlertManagerAuth` | `object` | 否 | ClusterAlertManagerAuth 访问集群告警URL时使用的认证配置；未配置时匿名访问。 |
+| `clusterAlertManagerURL` | `string` | 否 | ClusterAlertManagerURL 集群告警发送者URL，默认是Alertmanager |
 | `clusterLoggingURL` | `string` | 否 | ClusterLoggingURL 集群日志URL，默认是`http://lokistack-dev-gateway-http.openshift-logging.svc:8080`地址 |
+| `clusterMeteringAuth` | `object` | 否 | ClusterMeteringAuth 访问集群监控URL时使用的认证配置；未配置时匿名访问。 |
 | `clusterMeteringURL` | `string` | 否 | ClusterMeteringURL 集群监控URL，默认是Prometheus地址 |
 | `cname` | `string` | 否 | Cname 集群别名 |
 | `defaultDomain` | `string` | 否 | DefaultDomain Ingress所使用的默认后缀 |
@@ -107,6 +109,15 @@ status: stable
 | `mainCluster` | `boolean` | 否 | MainCluster 是否为管理集群 |
 | `oidcIssuerURL` | `string` | 否 | OIDCIssuerURL 该集群 API Server 信任的 OIDC Issuer 地址，用于校验 Console 登录身份是否可被目标集群接受 |
 | `registryURL` | `string` | 否 | RegistryURL 镜像仓库地址 |
+
+`clusterAlertManagerAuth` 与 `clusterMeteringAuth` 均为对象，认证配置结构相同：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `secretRef` | `object` | 是 | 引用保存认证凭据的 Secret。 |
+| `secretRef.name` | `string` | 否 | Secret 名称（同一命名空间内唯一）；实际使用时需提供有效名称。 |
+| `secretRef.namespace` | `string` | 否 | Secret 所在命名空间，必须为 `kubedo-system`。 |
+| `type` | `string` | 否 | 认证类型，目前仅支持 `basic`，默认 `basic`；Secret 需包含 `username`、`password` 两个键。 |
 
 ### Status
 
@@ -416,7 +427,7 @@ ImageStream 中的标签及其对应镜像。
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `apiVersion` | `string` | 否 | API version of the referent. |
-| `fieldPath` | `string` | 否 | If referring to a piece of an object instead of an entire object, this string should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2]. For example, if the object reference is to a container within a pod, this would take on a value like:… |
+| `fieldPath` | `string` | 否 | If referring to a piece of an object instead of an entire object, this string should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2]. For example, if the object reference is to a container within a pod, this would take on a value like: "spec.containers{name}" (where "name" refers to the name of the container that triggered the event) or if no container name is specified "spec.containers[2]" (container with index 2 in this pod). This syntax is chosen only to have some well-defined way of referencing a part of an object. |
 | `kind` | `string` | 否 | Kind of the referent. More info: `https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds` |
 | `name` | `string` | 否 | Name of the referent. More info: `https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names` |
 | `namespace` | `string` | 否 | Namespace of the referent. More info: `https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/` |
@@ -757,10 +768,12 @@ ImageStream 中的标签及其对应镜像。
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `alerts` | `array<object>` | 否 | Alerts tracks Alertmanager fingerprints for incident aggregation. |
+| `announcedFingerprints` | `array<string>` | 否 | AnnouncedFingerprints records the Alertmanager firing fingerprints that were included in the last completed lifecycle decision. Keeping it in status makes retries after a status conflict recompute re-notification instead of trusting a spec write that was never acknowledged. |
 | `deliveries` | `array<object>` | 否 | — |
 | `deliveryHistory` | `array<object>` | 否 | DeliveryHistory keeps a bounded snapshot of deliveries from previous aggregation rounds so retries do not erase the audit trail. |
 | `events` | `array<object>` | 否 | Events tracks appended events for aggregation. |
 | `lastEventAt` | `string` | 否 | — |
+| `lastStoredEventKey` | `string` | 否 | LastStoredEventKey identifies the newest event whose status update was committed. It closes the gap between a successful spec patch and a failed status patch when a controller retries the same reconciliation. |
 | `observedGeneration` | `integer` | 否 | — |
 | `phase` | `string` | 否 | — |
 | `rules` | `array<string>` | 否 | Rules are the matched NotificationRule names. |

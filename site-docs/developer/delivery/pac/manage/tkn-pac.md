@@ -9,7 +9,7 @@ last_reviewed: 2026-12-22
 status: stable
 ---
 
-`tkn pac` CLI 工具用于控制 Pipelines as Code，通过 `TektonConfig` CR 配置日志，使用 `kubectl` 命令查看日志。
+`tkn pac` CLI 工具用于配置和排查 Pipelines as Code；日志通过 `pipelines-as-code` 命名空间的 `pac-config-logging` ConfigMap 配置，使用 `kubectl` 查看。
 
 **主要功能**：
 - 引导 Pipelines as Code 安装和配置
@@ -35,20 +35,21 @@ tkn pac --help
 
 **bootstrap 命令**：
 
-| 命令 | 描述                                                                                |
-|---|-----------------------------------------------------------------------------------|
-| `tkn pac bootstrap` | 安装和配置 Pipelines as Code（GitHub/GitHub Enterprise）                                 |
-| `tkn pac bootstrap --nightly` | 安装 nightly 版本                                                                     |
-| `tkn pac bootstrap --route-url <public_url_to_ingress_spec>` | 覆盖 KDO 路由 URL。默认自动检测 KDO 路由；如无 KDO 集群，会要求提供指向 Ingress 端点的公共 URL |
-| `tkn pac bootstrap github-app` | 创建 GitHub 应用和 pipelines-as-code 命名空间中的 Secret                                     |
+| 命令 | 描述 |
+|---|---|
+| `tkn pac bootstrap` | 安装和配置 Pipelines as Code（GitHub / GitHub Enterprise） |
+| `tkn pac bootstrap --nightly` | 安装 nightly 版本 |
+| `tkn pac bootstrap --route-url <public-url>` | 显式指定 Pipelines as Code 控制器公共 URL；未指定时尝试自动检测 OpenShift Route，在 Kubernetes 集群中可传入指向控制器 Service 的 Ingress 公网地址 |
+| `tkn pac bootstrap github-app` | 仅创建 GitHub App 配置和 `pipelines-as-code` 命名空间中的 Secret，不执行完整安装流程 |
 
 **repository 命令**：
 
 | 命令 | 描述 |
 |---|---|
-| `tkn pac create repository` | 创建新的 Pipelines as Code 仓库和基于 PipelineRun 模板的命名空间 |
-| `tkn pac list` | 列出所有 Pipelines as Code 仓库及关联运行的最后状态 |
-| `tkn pac repo describe` | 描述一个 Pipelines as Code 仓库及相关运行 |
+| `tkn pac create repo`（别名 `repository`） | 创建新的 Repository CR、Webhook 配置和示例 PipelineRun 模板 |
+| `tkn pac list` | 列出所有 Repository CR 及关联运行的最后状态（`-A` 可跨命名空间列出） |
+| `tkn pac delete repo <repository-name>` | 删除 Repository CR；`--cascade` 同时删除关联 Secret |
+| `tkn pac describe [repo-name]` | 描述 Repository CR 及关联 PipelineRun 历史 |
 
 **generate 命令**：
 
@@ -60,9 +61,8 @@ tkn pac --help
 
 | 命令 | 描述 |
 |---|---|
-| `tkn pac resolve` | 像 Pipelines as Code 服务一样执行 PipelineRun 定义 |
-| `tkn pac resolve -f .tekton/pull-request.yaml` | 解析指定文件，显示包含所有引用资源的完整 PipelineRun 定义 |
-| `tkn pac resolve -f .tekton/pull-request.yaml \| kubectl apply -f -` | 解析并应用到集群 |
+| `tkn pac resolve -f .tekton/pull-request.yaml` | 像 Pipelines as Code 服务一样解析指定文件，显示包含所有引用资源的完整 PipelineRun 定义 |
+| `tkn pac resolve -f .tekton/pull-request.yaml -o /tmp/resolved.yaml` | 将解析结果写入文件，再通过 `kubectl create -f /tmp/resolved.yaml` 应用 |
 | `tkn pac resolve -f .tekton/pr.yaml -p revision=main -p repo_name=<name>` | 覆盖从 Git 仓库获取的默认参数值 |
 
 > `-f` 选项可接受目录路径，对目录中所有 `.yaml` 或 `.yml` 文件执行 `tkn pac resolve`，也可在同一命令中多次使用 `-f`。
@@ -71,15 +71,24 @@ tkn pac --help
 
 | 命令 | 描述 |
 |---|---|
-| `tkn pac logs -n <namespace> -L` | 追踪最后一次 PipelineRun 的日志 |
-| `tkn pac logs -n <namespace>` | 交互式选择要查看日志的 PipelineRun |
+| `tkn pac logs [repo-name] -n <namespace> -L` | 输出最后一次 PipelineRun 的日志 |
+| `tkn pac logs [repo-name] -n <namespace>` | 交互式选择要查看日志的 PipelineRun |
+| `tkn pac logs -n <namespace> -w` | 在浏览器打开对应的控制台或 Tekton Dashboard 链接，而不是在终端输出日志 |
 
 **webhook 命令**：
 
 | 命令 | 描述 |
 |---|---|
-| `tkn pac webhook add -n <namespace>` | 为已有仓库添加额外的 Webhook |
-| `tkn pac webhook update-token -n <namespace>` | 更新 Personal Access Token |
+| `tkn pac webhook add [repo-name] -n <namespace>` | 为已有仓库添加额外的 Webhook 并更新 Secret |
+| `tkn pac webhook update-token [repo-name] -n <namespace>` | 更新 Git 提供商 Personal Access Token |
+
+**info / version 命令**：
+
+| 命令 | 描述 |
+|---|---|
+| `tkn pac info install` | 查看 Pipelines as Code 安装版本；管理员可查看控制器 URL 和仓库概览 |
+| `tkn pac info globbing` | 测试 `on-path-change` 等注解使用的 glob 模式 |
+| `tkn pac version` | 显示 `tkn pac` CLI 版本 |
 
 ## CEL 命令
 
@@ -97,7 +106,7 @@ tkn pac cel -b <body.json> -H <headers.txt> [-p <provider>]
 |---|---|
 | `-b, --body` | 指定 JSON payload 文件 |
 | `-H, --headers` | 指定 headers 文件（纯文本、JSON 或 gosmee 脚本） |
-| `-p, --provider` | 可选，指定 Git 提供商（auto/github/gitlab/bitbucket-cloud/bitbucket-datacenter/gitea） |
+| `-p, --provider` | 可选，指定 Git 提供商（auto/github/gitlab/bitbucket-cloud/bitbucket-datacenter/gitea/forgejo） |
 
 **支持的 header 格式**：
 

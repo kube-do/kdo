@@ -55,7 +55,7 @@ flowchart TD
     J --> K
 ```
 
-替换只发生在目标证书缺失或比来源证书更早过期时；关闭 `autoReplace` 后，控制器只记录状态而不写入目标 Secret。
+目标证书缺失或无法解析时会写入来源证书；目标证书比来源证书更早过期时也会替换。配置 `replaceBeforeDays` 时，只有当目标证书剩余天数低于该阈值且目标证书到期时间不晚于来源证书时才会触发兜底替换，**不会**用到期更早的来源证书覆盖有效期更长的目标证书。关闭 `autoReplace` 后，控制器只记录状态而不写入目标 Secret。
 
 ## 前置条件
 
@@ -107,7 +107,7 @@ flowchart TD
 | `deliveryPolicy.excludeNamespaces` | []string | 否 | 排除这些命名空间（黑名单） |
 | `deliveryPolicy.namespaceSelector` | LabelSelector | 否 | 按标签选择命名空间（白名单） |
 | `deliveryPolicy.ingressSelector` | LabelSelector | 否 | 仅处理匹配标签的 Ingress |
-| `deliveryPolicy.replaceBeforeDays` | int32 | 否 | 兜底阈值：目标证书剩余天数低于该值且不早于来源证书时也替换 |
+| `deliveryPolicy.replaceBeforeDays` | int32 | 否 | 兜底阈值（天）：目标证书剩余天数低于该值且目标证书到期时间不晚于来源证书时才替换；不会用到期更早的来源证书覆盖有效期更长的目标证书。目标到期时间无法解析时不生效；为空时仅按到期时间比较 |
 
 ### status
 

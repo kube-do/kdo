@@ -1,6 +1,6 @@
 ---
 title: "Pipelines as Code"
-description: "Pipelines as Code 是 Tekton Pipelines 的一个子系统，允许集群管理员和具有相应权限的用户将流水线模板定义为源代码 Git 仓库的一部分。当配置的 Git 仓库发生源代码推送（push）或拉取请求（pull request / merge request）时，Pipelines as C"
+description: "Pipelines as Code 是 Tekton Pipelines 的子系统，允许将流水线模板定义为 Git 仓库的一部分；当仓库发生推送、拉取请求或合并请求事件时自动运行流水线并回传状态。"
 sidebar_position: 2
 doc_type: explanation
 audience: [developer]
@@ -13,7 +13,6 @@ status: stable
 
 Pipelines as Code 是 Tekton Pipelines 的一个子系统，允许集群管理员和具有相应权限的用户将流水线模板定义为源代码 Git 仓库的一部分。当配置的 Git 仓库发生源代码推送（push）或拉取请求（pull request / merge request）时，Pipelines as Code 会自动运行流水线并将执行状态报告回 Git 提供商平台。
 
-*图：Repository 自定义资源、事件匹配注解与最近 PipelineRun 状态的关系。*
 
 ## 主要特性
 
@@ -84,11 +83,13 @@ flowchart TD
 
 1. **配置集成**：集群管理员首先将 Pipelines as Code 与 Git 仓库提供商（如 GitHub、GitLab）集成，配置 Webhook 或 GitHub App。
 
-2. **创建 Repository CR**：在应用所在命名空间中创建 `Repository` 自定义资源（CR），其中包含：
+2. **创建 Repository CR**：在目标 PipelineRun 运行的应用所在命名空间中创建 `Repository` 自定义资源（CR），其中包含：
    - 要监听的 Git 仓库 URL
    - Git 提供商的认证信息（Secret 引用）
    - Webhook Secret 引用
-   - 分支映射和目标命名空间
+   - 分支环境映射和运行配置
+
+   > 普通 Repository CR 必须与 PipelineRun 位于同一命名空间，不能创建在控制器所在的 `pipelines-as-code` 命名空间。只有可选的全局 Repository CR（命名 `pipelines-as-code`，技术预览）才创建在控制器命名空间，用于为其他 Repository CR 提供默认设置。
 
 3. **定义流水线模板**：在被监听 Git 仓库的根目录下创建 `.tekton` 目录，将 PipelineRun 定义以 `.yaml` 或 `.yml` 文件形式存放在此目录中。
 

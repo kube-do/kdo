@@ -5,7 +5,7 @@ sidebar_position: 1
 doc_type: explanation
 audience: [admin]
 owner: docs-admin
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
@@ -18,8 +18,7 @@ status: stable
 
 :::
 
-
-
+KDO 默认使用 **Casdoor + PostgreSQL** 作为身份提供商与数据组件；Keycloak 仅作为可选身份提供商。如果接入已有外部 OIDC，请将下文 apiserver OIDC 参数改为实际 Issuer 和 Client ID。
 
 ## 工作流程
 
@@ -77,17 +76,18 @@ spec:
     autoRenewCerts: true
     containerManager: containerd
     apiserverArgs:
-      # kubenretes采用oidc的认证方式，apiserverArgs必须要配置好oidc参数，这里默认配置kdo平台内置的keycloak, 
-      # 如果已经有oidc认证平台，需要修改对应参数，查看文档https://kubernetes.io/zh-cn/docs/reference/access-authn-authz/authentication/#openid-connect-tokens  
+      # Kubernetes 通过 OIDC 认证用户。KDO 默认使用 Casdoor + PostgreSQL；
+      # 如选择 Keycloak（可选）或接入已有外部 OIDC，请将 Issuer 改为实际地址。
       - oidc-client-id=kdo
       - oidc-groups-claim=groups
       - 'oidc-groups-prefix=kdo:'
-      - oidc-issuer-url=https://10.255.1.32:30443/realms/kdo
-      - oidc-ca-file=/etc/kubernetes/pki/ca.crt
+      - oidc-issuer-url=<YOUR_OIDC_ISSUER_URL>
       - oidc-username-claim=preferred_username
       - oidc-username-prefix=-
+      # 仅当 Issuer 使用私有 CA 时取消注释，并确保所有 Master 节点存在 CA 文件
+      # - oidc-ca-file=/etc/kubernetes/pki/oidc-ca.crt
       # 事件保存24小时
-      - event-ttl=24h0m0s      
+      - event-ttl=24h0m0s
     kubeletConfiguration:
       # 支持并行拉取镜像
       serializeImagePulls: false      
@@ -148,15 +148,16 @@ spec:
     # 节点子网大小
     nodeCidrMaskSize: 25
     apiserverArgs:
-      # kubenretes采用oidc的认证方式，apiserver Args必须要配置好oidc参数，这里默认配置kdo平台内置的keycloak, 
-      # 如果已经有oidc认证平台，需要修改对应参数，查看文档https://kubernetes.io/zh-cn/docs/reference/access-authn-authz/authentication/#openid-connect-tokens
+      # Kubernetes 通过 OIDC 认证用户。KDO 默认使用 Casdoor + PostgreSQL；
+      # 如选择 Keycloak（可选）或接入已有外部 OIDC，请将 Issuer 改为实际地址。
       - oidc-client-id=kdo
       - oidc-groups-claim=groups
       - 'oidc-groups-prefix=kdo:'
-      - oidc-issuer-url=https://10.255.1.31:30443/realms/kdo
-      - oidc-ca-file=/etc/kubernetes/pki/ca.crt
+      - oidc-issuer-url=<YOUR_OIDC_ISSUER_URL>
       - oidc-username-claim=preferred_username
       - oidc-username-prefix=-
+      # 仅当 Issuer 使用私有 CA 时取消注释，并确保所有 Master 节点存在 CA 文件
+      # - oidc-ca-file=/etc/kubernetes/pki/oidc-ca.crt
       # 事件保存24小时
       - event-ttl=24h0m0s
     kubeletConfiguration:
@@ -174,7 +175,7 @@ spec:
     # docker.io仓库的国内镜像地址，这个地址经常需要更新
     registryMirrors: ["https://docker.1ms.run"]
     # 这里默认采用内置的镜像仓库，如果已经有认证的harbor镜像仓库，这里可以不需要配置
-    insecureRegistries: ["10.255.1.31:30002"]
+    insecureRegistries: ["10.255.1.32:30002"]
   addons: []
 ```
 
@@ -219,6 +220,7 @@ state = "/run/containerd"
 
 - `oidc-username-claim` 必须是 `preferred_username`，KDO 使用该字段作为用户名。
 - `oidc-groups-prefix` 必须是 `kdo:`，KDC 项目组权限依赖该前缀。
-- `oidc-ca-file` 是可选项。issuer 使用集群 CA 或私有 CA 时建议显式配置；使用公共可信证书时可省略。
+- `oidc-ca-file` 是可选参数：未配置时使用系统根证书；Issuer 使用集群私有 CA 或自签证书时必须显式配置，并确保该文件在每个 Master 节点均可读。
+- Keycloak 的 Issuer 通常包含 `/realms/<realm>`；使用 Casdoor 或外部 OIDC 时，Issuer 以其实际 OIDC 配置为准。
 - 多 Master 节点的 `--oidc-*` 参数必须完全一致，否则用户在不同 apiserver 上会得到不同的身份信息。
 - 安装前可执行 `kdo-install apiserver-check -config kdo-install.yaml`，逐节点检查参数与一致性。

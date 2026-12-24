@@ -15,7 +15,7 @@ status: stable
 
 | 范围 | 内容 | 建议方式 |
 | --- | --- | --- |
-| Kubernetes 集群 | etcd、CRD、命名空间、RBAC、Ingress、StorageClass | etcd 快照 + 资源清单 |
+| Kubernetes 集群 | etcd、CRD、命名空间、RBAC、Webhook 配置、ServiceAccount、Ingress、StorageClass | etcd 快照 + 资源清单 |
 | KDO 控制面 | `kubedo-system` 下的 ConfigMap、Secret、Deployment | `kubectl get -o yaml` |
 | 平台模型 | AppProject、Repository、PipelineRun、ApprovalTask 等 CR | 按 CRD 导出 |
 | 身份 | Casdoor 或 Keycloak 的 realm/client、用户和组 | 身份提供商数据库备份或 realm/配置导出 |
@@ -55,17 +55,36 @@ ETCDCTL_API=3 etcdctl snapshot save /backup/etcd-$(date +%F-%H%M).db \
 ETCDCTL_API=3 etcdctl snapshot status /backup/etcd-$(date +%F-%H%M).db -w table
 ```
 
-导出 KDO 命名空间和平台资源：
+导出 KDO 命名空间、平台 CRD/RBAC/Webhook/ServiceAccount 和平台资源：
 
 ```bash
+# KDO 平台组件工作负载、配置、凭据与存储
 kubectl get all,configmap,secret,ingress,pvc -n kubedo-system -o yaml \
   > /backup/kubedo-system-$(date +%F).yaml
 
-kubectl get appprojects,repositories,pipelineruns,approvaltasks -A -o yaml \
-  > /backup/kdo-cr-$(date +%F).yaml
+# CRD 定义、集群级 RBAC 与准入 Webhook
+kubectl get crd -o yaml > /backup/crds-$(date +%F).yaml
+kubectl get clusterrole,clusterrolebinding -o yaml \
+  > /backup/cluster-rbac-$(date +%F).yaml
+kubectl get mutatingwebhookconfiguration,validatingwebhookconfiguration -o yaml \
+  > /backup/webhooks-$(date +%F).yaml
+
+# 命名空间级 RBAC 与 ServiceAccount
+kubectl get role,rolebinding,serviceaccount -A -o yaml \
+  > /backup/namespaced-rbac-$(date +%F).yaml
+
+# KDO 平台 CR（使用全限定资源名，避免短名歧义）
+kubectl get appprojects.kube-do.cn,clusters.kube-do.cn,users.kube-do.cn,groups.kube-do.cn,kdccertificates.kube-do.cn,notificationchannels.kube-do.cn,notificationpreferences.kube-do.cn \
+  -o yaml > /backup/kdo-cluster-cr-$(date +%F).yaml
+kubectl get appenvs.kube-do.cn,notifications.kube-do.cn,notificationrules.kube-do.cn \
+  -A -o yaml > /backup/kdo-namespaced-cr-$(date +%F).yaml
+
+# Pipelines as Code、Tekton 与审批任务
+kubectl get repositories.pipelinesascode.tekton.dev,pipelineruns.tekton.dev,approvaltasks.openshift-pipelines.org \
+  -A -o yaml > /backup/kdo-pipeline-cr-$(date +%F).yaml
 ```
 
-如果某个 CRD 不存在，`kubectl` 会报错；先用 `kubectl api-resources | grep -E 'kdo|tekton|pipelines'` 确认实际资源类型，再分别导出。
+如果某个 CRD 不存在，`kubectl` 会报错；先用 `kubectl api-resources | grep -E 'kube-do|tekton|pipelines'` 确认实际资源类型，再分别导出对应资源。
 
 ## 备份身份、镜像与数据
 
@@ -81,7 +100,7 @@ kubectl get appprojects,repositories,pipelineruns,approvaltasks -A -o yaml \
 ## 恢复顺序
 
 1. **恢复基础设施**：节点、网络、存储、etcd 或集群。
-2. **恢复 CRD 和平台组件**：KDC、Console、PAC、Tekton、Casdoor（或 Keycloak）、PostgreSQL、Harbor。
+2. **恢复 CRD、RBAC、Webhook 和平台组件**：CRD、ClusterRole/ClusterRoleBinding、Role/RoleBinding、ServiceAccount、Mutating/ValidatingWebhookConfiguration，以及 KDC、Console、PAC、Tekton、Casdoor（或 Keycloak）、PostgreSQL、Harbor。
 3. **恢复配置和凭据**：`kubedo-system` ConfigMap、Secret、OIDC、镜像仓库配置。
 4. **恢复平台模型**：AppProject、Repository、Pipeline、ApprovalTask。
 5. **恢复数据**：Casdoor/Keycloak、PostgreSQL、Harbor、MinIO、Prometheus/Loki、PVC。

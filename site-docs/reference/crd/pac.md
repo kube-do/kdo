@@ -5,11 +5,11 @@ sidebar_position: 8
 doc_type: reference
 audience: [admin, developer]
 owner: docs-team
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-22
 status: stable
 ---
 
-本页由 CRD 清单生成。字段以对应版本的 OpenAPI schema 为准；`metadata` 等标准字段不再重复。
+本页由 CRD 清单生成。字段以对应版本的 OpenAPI schema 为准；如与集群实际 CRD 定义不一致，以 CRD 定义（集群中的 CRD OpenAPI schema）为准；`metadata` 等标准字段不再重复。
 
 ## Repository {#repository}
 
@@ -66,10 +66,23 @@ Pipelines as Code 的代码仓库配置，定义 Git 提供商、分支环境、
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `secret` | `object` | 否 | Secret reference for authentication with the Git provider. Contains the token, password, or private key used to authenticate requests to the Git provider API. |
-| `type` | `string` | 否 | Type of git provider. Determines which Git provider API and authentication flow to use. Supported values: - 'gitee': Gitee.com or Gitee Enterprise - 'github': GitHub.com or GitHub Enterprise - 'gitlab': GitLab.com or self-hosted GitLab - 'bitbucket-datacenter': Bitbucket Data Ce… |
-| `url` | `string` | 否 | URL of the git provider API endpoint. This is the base URL for API requests to the Git provider (e.g., '`https://api.github.com'` for GitHub or a custom GitLab instance URL). |
+| `type` | `string` | 否 | Type of git provider. Determines which Git provider API and authentication flow to use. Supported values: `github`、`gitlab`、`bitbucket-datacenter`、`bitbucket-cloud`、`gitea`、`forgejo`、`gitee`、`codeup`；含义见下方枚举说明。 |
+| `url` | `string` | 否 | URL of the git provider API endpoint. This is the base URL for API requests to the Git provider (e.g., '`https://api.github.com`' for GitHub or a custom GitLab instance URL). |
 | `user` | `string` | 否 | User of the git provider. Username to use for authentication when using basic auth or token-based authentication methods. Not used for GitHub Apps authentication. |
 | `webhook_secret` | `object` | 否 | WebhookSecret reference for webhook validation. Contains the shared secret used to validate that incoming webhooks are legitimate and coming from the Git provider. |
+
+`git_provider.type` 枚举值（以 CRD 定义为准）：
+
+| 枚举值 | 说明 |
+|---|---|
+| `github` | GitHub.com 或 GitHub Enterprise |
+| `gitlab` | GitLab.com 或自托管 GitLab |
+| `bitbucket-datacenter` | Bitbucket Data Center（自托管） |
+| `bitbucket-cloud` | Bitbucket Cloud（bitbucket.org） |
+| `gitea` | Gitea 实例（保留用于向后兼容，与 Forgejo 为兼容别名） |
+| `forgejo` | Forgejo 实例 |
+| `gitee` | Gitee.com 或 Gitee Enterprise |
+| `codeup` | 阿里云 Codeup（codeup.aliyun.com） |
 
 
 ### incoming 字段 {#repository-incoming}

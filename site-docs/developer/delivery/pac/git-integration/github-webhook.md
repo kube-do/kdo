@@ -9,11 +9,12 @@ last_reviewed: 2026-12-22
 status: stable
 ---
 
-如果无法创建 GitHub App，可以使用 GitHub Webhook。但 GitHub Webhook **不支持** GitHub Check Runs API，Pipelines as Code 将任务状态报告为 PR 评论，而非 **Checks** 标签页。
+如果无法创建 GitHub App，可以使用 GitHub Webhook。GitHub Webhook **不支持** GitHub Check Runs API，Pipelines as Code 将任务状态报告为 PR 评论，而非 **Checks** 标签页。
 
-**限制**：
-- 不支持 GitOps 评论（如 `/retest`、`/ok-to-test`）
-- 重新触发 CI 需要创建新的提交
+**功能边界**：
+- PR 评论上的 GitOps 命令（如 `/test`、`/retest`、`/cancel`、`/ok-to-test`）在 GitHub Webhook 模式下同样可用，权限规则与 GitHub App 相同。
+- **提交评论**上的命令（例如在 push 提交上执行 `/test`、`/retest`）需要 GitHub App 集成；Webhook 模式不支持。
+- **Checks** 标签页中的 **Re-run all checks** 按钮需要 GitHub App 集成；Webhook 模式可通过新的 PR 评论或创建新提交重新触发。
 
 **先决条件**：
 - 集群上已安装 Pipelines as Code
@@ -35,7 +36,8 @@ status: stable
 **经典 token**（Classic tokens）：
 - 公开仓库：`public_repo`
 - 私有仓库：`repo`
-- 如需使用 `tkn pac` CLI 配置 webhook，额外添加 `admin:repo_hook`
+- 如需使用 `tkn pac` CLI 配置 webhook，额外添加 `admin:repo_hook`（仅配置 Webhook 时临时需要，配置完成后可轮换为不含该 scope 的 token）
+- 建议设置较短的有效期（如 30 天）并定期更新；GitHub 会在 token 即将过期时发送邮件通知
 
 ## 自动配置（使用 CLI）
 
@@ -52,9 +54,9 @@ tkn pac create repo
 ? Would you like me to create the namespace repo-pipelines? Yes
 ✓ Repository owner-repo has been created in repo-pipelines namespace
 ✓ Setting up GitHub Webhook for Repository https://github.com/owner/repo
-👀 I have detected a controller url: https://pipelines-as-code-controller-openshift-pipelines.apps.example.com
+👀 I have detected a controller url: https://pipelines-as-code-controller-pipelines-as-code.apps.example.com
 ? Do you want me to use it? Yes
-? Please enter the secret to configure the webhook for payload validation (default: sJNwdmTifHTs): sJNwdmTifHTs
+? Please enter the secret to configure the webhook for payload validation (default: replace-with-random-secret): replace-with-random-secret
 ℹ ️You now need to create a GitHub personal access token, ...
 ? Please enter the GitHub access token: ****************************************
 ✓ Webhook has been created on repository owner/repo
@@ -103,6 +105,7 @@ metadata:
 spec:
   url: "https://github.com/owner/repo"
   git_provider:
+    type: "github"
     secret:
       name: "github-webhook-config"
       key: "provider.token"

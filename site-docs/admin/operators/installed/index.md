@@ -103,6 +103,6 @@ Operator 安装成功后，会注册一个或多个 CRD。可在 Operator 详情
 ## 相关文档
 
 - [Operator 管理](/docs/admin/operators/)
-- [软件目录（Operator 目录）](/docs/admin/operators/operator-hub/)
+- [软件目录](/docs/admin/operators/operator-hub/)
 - [自定义资源定义](/docs/admin/namespaces/crd/)
 - [事件](/docs/observability/events/)
